@@ -2,11 +2,12 @@
  * Kahani Keepers — website lead handler (Google Apps Script)
  *
  * Lives in the Apps Script project "Kahani Keepers lead notifier" owned by
- * kahanikeepers@gmail.com, deployed as a web app (Execute as: me, Who has
- * access: Anyone). The website's "I'm interested" form POSTs each entry here.
+ * contact@kahanikeepers.com, deployed as a web app (Execute as: me, Who has
+ * access: Anyone), so notification emails are sent from contact@.
+ * The website's "I'm interested" form POSTs each entry here.
  * For every entry this script:
- *   1. adds a row to the "Kahani Keepers_website leads" sheet (owned by
- *      contact@kahanikeepers.com, shared with kahanikeepers@gmail.com), and
+ *   1. adds a row to the "Kahani Keepers_website leads" sheet (also owned by
+ *      contact@kahanikeepers.com), and
  *   2. emails NOTIFY_TO with the lead's details and a link to the row.
  *
  * The web app only accepts new entries; there is no way to read or delete
