@@ -741,6 +741,10 @@
             <label for="wl-mobile">Mobile number</label>
             <input type="tel" id="wl-mobile" name="Mobile" placeholder="+91 or country code + number" required autocomplete="tel">
           </div>
+          <!-- Spam trap: hidden from people, bots fill it in -->
+          <div style="display:none" aria-hidden="true">
+            <input type="text" id="wl-website" name="website" tabindex="-1" autocomplete="off">
+          </div>
           <button type="submit" class="modal-submit" id="submitBtn">Submit</button>
           <p class="no-spam">Won't spam, promise. No payment now - we'll get in touch shortly.</p>
           <div class="step-back" onclick="goBackFromDetails()">&larr; Back</div>
@@ -811,13 +815,17 @@
       Occasion: occasionAnswer,
       'Occasion Details': document.getElementById('wl-occasion-details').value.trim(),
       Tier: currentTier,
+      website: document.getElementById('wl-website').value,
     };
-    const SHEETDB_URL = 'https://sheetdb.io/api/v1/2uhb3xa587q1n';
+    // Google Apps Script web app (scripts/lead-notifier.gs): saves the lead to
+    // the leads sheet and emails contact@kahanikeepers.com.
+    const LEADS_URL = 'https://script.google.com/macros/s/AKfycbzS_xnnbPM2RcdJVHGdTkmjAs4NtgmRJcU2vh-yU8gDHZ08rWffp0sjk33lLZGKl706/exec';
     try {
-      await fetch(SHEETDB_URL, {
+      await fetch(LEADS_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: [data] })
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(data)
       });
     } catch(err) {}
     document.getElementById('modalForm').style.display = 'none';
