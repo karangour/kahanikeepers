@@ -830,13 +830,19 @@
     } catch(err) {}
     document.getElementById('modalForm').style.display = 'none';
     document.getElementById('modalSuccess').style.display = 'block';
+    // Show the thank-you briefly, then close the popup and return to the page.
+    // The form is reset after the popup has faded out, so the first step
+    // doesn't flash back into view.
     setTimeout(() => {
-      document.getElementById('modalForm').style.display = 'block';
-      document.getElementById('modalSuccess').style.display = 'none';
-      btn.disabled = false;
-      btn.textContent = 'Submit';
-      goToStep('intro');
-    }, 8000);
+      closeWaitlist();
+      setTimeout(() => {
+        document.getElementById('modalForm').style.display = 'block';
+        document.getElementById('modalSuccess').style.display = 'none';
+        btn.disabled = false;
+        btn.textContent = 'Submit';
+        goToStep('intro');
+      }, 500);
+    }, 4000);
   });
 </script>
 
