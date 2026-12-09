@@ -131,6 +131,7 @@
    *   sfx      optional short effects: begin, page, chapter, card, unfold, tick, end
    * Plain file names resolve to the shared /companion/sound/ folder; paths that start
    * with media/, ./, ../, / or http stay relative to the book's page.         */
+  const AWAY_FADE = 0.3; // seconds: fade out when the tab is hidden, and back in on return
   const SOUND_DEFAULTS = {
     base: '/companion/sound/',
     bed: ['bed-1.mp3', 'bed-2.mp3', 'bed-3.mp3'],
@@ -172,7 +173,9 @@
       if (AC && !this.ctx) {
         try {
           this.ctx = new AC();
-          this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
+          // master (mute) -> focus (fades out when the tab is hidden) -> speakers
+          this.focus = this.ctx.createGain(); this.focus.connect(this.ctx.destination);
+          this.master = this.ctx.createGain(); this.master.connect(this.focus);
           this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = this.cfg.levels.sfx; this.sfxBus.connect(this.master);
           this.decks.forEach((k) => { k.gain = this.wire(k.el); });
           for (const k in this.raw) this.decoding[k] = this.raw[k].then((b) => b && this.ctx.decodeAudioData(b)).then((buf) => { if (buf) this.buffers[k] = buf; return buf; }).catch(() => null);
@@ -259,15 +262,31 @@
         a.on = false; a.el.pause(); a.el.currentTime = 0; this.act = 1 - this.act;
       }
     },
+    // Tab hidden (another tab, app minimised, phone locked): fade everything out over AWAY_FADE,
+    // then pause. Coming back fades it in again over the same time.
     pauseAll() {
-      this.decks.forEach((k) => k.el.pause());
-      this.loops.forEach((l) => l.el.pause());
-      S.listens.forEach((l) => { const c = l.clip; if (c.usingEl) { c.el.pause(); c.usingEl = false; c.playing = false; } });
-      if (this.ctx) this.ctx.suspend();
+      const token = (this.awayToken = (this.awayToken || 0) + 1);
+      const stop = () => {
+        if (token !== this.awayToken) return; // came back during the fade
+        this.decks.forEach((k) => k.el.pause());
+        this.loops.forEach((l) => l.el.pause());
+        S.listens.forEach((l) => { const c = l.clip; if (c.usingEl) { c.el.pause(); c.usingEl = false; c.playing = false; } });
+        if (this.ctx) this.ctx.suspend();
+      };
+      if (this.ctx && this.focus && this.ctx.state === 'running') {
+        const g = this.focus.gain, now = this.ctx.currentTime;
+        g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + AWAY_FADE);
+        setTimeout(stop, AWAY_FADE * 1000 + 30);
+      } else stop();
     },
     resumeAll() {
+      this.awayToken = (this.awayToken || 0) + 1; // cancel a pause still waiting to happen
       if (!S.unlocked) return;
-      if (this.ctx) this.ctx.resume();
+      if (this.ctx) this.ctx.resume().catch(() => {});
+      if (this.focus) {
+        const g = this.focus.gain, now = this.ctx.currentTime;
+        g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(1, now + AWAY_FADE);
+      }
       this.decks.forEach((k) => { if (k.on) k.el.play().catch(() => {}); });
     },
   };
@@ -1019,6 +1038,8 @@
     }
     document.querySelectorAll('[data-begin]').forEach((b) => b.addEventListener('click', () => { unlock(); Sound.play('begin'); setTimeout(() => page(1), 350); }));
     document.addEventListener('visibilitychange', () => (document.hidden ? Sound.pauseAll() : Sound.resumeAll()));
+    window.addEventListener('pagehide', () => Sound.pauseAll());
+    window.addEventListener('pageshow', (e) => { if (e.persisted && !document.hidden) Sound.resumeAll(); });
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKey);
     UI.rail.addEventListener('click', (e) => {
