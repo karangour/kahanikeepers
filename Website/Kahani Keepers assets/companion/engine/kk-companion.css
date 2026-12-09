@@ -210,6 +210,9 @@ svg { display: block; }
 .kk-frame-thin { stroke-width: .8; }
 .kk-hexframe .kk-draw:not(.kk-frame-line) { stroke: var(--kk-accent); stroke-width: 2; stroke-dashoffset: calc(1 - var(--in, 1)); }
 .kk-hexframe .kk-leaf { fill: var(--kk-accent); }
+.kk-framestage .kk-hexframe { animation: kk-spin 60s linear infinite; } /* one slow clockwise turn a minute */
+@keyframes kk-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .kk-framestage .kk-hexframe { animation: none; } }
 .kk-ring { fill: none; stroke: var(--kk-deep); stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--prog, 0)); stroke-linecap: round; }
 .kk-frame-lines { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--kk-deep); gap: .1em; }
 .kk-fl { margin: 0; font-size: clamp(22px, 2.6vw, 38px); line-height: 1.15; opacity: 0; transform: translateY(10px); transition: opacity .8s ease, transform .8s ease; }

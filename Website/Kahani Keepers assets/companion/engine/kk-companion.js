@@ -69,11 +69,12 @@
           this.loaded = true;
           if (this.playing) this.startEl();
         });
-        e.addEventListener('ended', () => { this.ended = true; this.playing = false; this.usingEl = false; this.t = this.dur; });
+        e.addEventListener('ended', () => this.finish());
         e.src = m.src;
         this.el = e;
       }
     }
+    finish() { this.ended = true; this.playing = false; this.usingEl = false; this.t = this.dur; this.endedAt = performance.now(); }
     get live() { return !!(this.el && this.loaded); }
     get time() { return this.t; }
     get progress() { return clamp(this.t / this.dur); }
@@ -100,8 +101,13 @@
     // Still "on" between the end and the next loop, so the music stays ducked through the pause.
     get holding() { return this.want && (this.playing || this.ended); }
     tick(dt) {
-      // Ended and still on this scene: rest a moment, then play it again from the start.
-      if (this.ended && this.want) { this.gap = (this.gap || 0) + dt; if (this.gap >= LOOP_GAP) this.restart(); }
+      const now = performance.now();
+      // Ended and still on this scene: rest a moment (real time, however slowly frames come), then play it again.
+      if (this.ended && this.want && now - (this.endedAt || 0) >= LOOP_GAP * 1000) this.restart();
+      // Some phones stop at the very end without saying "ended": treat a stop there as the end.
+      if (this.playing && this.usingEl && (this.el.ended || (this.el.paused && !document.hidden && this.t >= this.dur - 0.6))) this.finish();
+      // The phone refused to play: keep asking about once a second instead of running on in silence.
+      if (this.want && this.playing && !this.usingEl && this.live && S.unlocked && now - (this.retryAt || 0) > 1000) { this.retryAt = now; this.startEl(); }
       this.vol += clamp((this.want ? 1 : 0) - this.vol, -dt / 0.9, dt / 0.12); // in almost at once, out gently
       if (this.want && !this.playing && !this.ended) { this.playing = true; this.startEl(); }
       if (!this.want && this.playing && this.vol <= 0.001) {
@@ -113,7 +119,7 @@
         if (this.usingEl) this.t = this.el.currentTime;
         else {
           this.t += dt;
-          if (this.t >= this.dur) { this.t = this.dur; this.playing = false; this.ended = true; }
+          if (this.t >= this.dur) this.finish();
         }
       }
       if (this.el) Sound.set(this.gain, this.el, this.vol * Sound.cfg.levels.clip);
@@ -353,7 +359,8 @@
       // Glide, never jump: as the voice moves across a line the text rises by that line's
       // height, so the line being spoken stays about a quarter of the way down the box.
       const box = cues.box, flow = cues.flow;
-      const room = flow.offsetHeight - box.clientHeight;
+      // Extra room at the end so the last line can rise above the bottom fade (the last 22% of the box).
+      const over = flow.offsetHeight - box.clientHeight, room = over > 0 ? over + box.clientHeight * 0.36 : 0;
       let target = 0;
       if (last && room > 0) {
         const lh = parseFloat(getComputedStyle(box).lineHeight) || 30;
