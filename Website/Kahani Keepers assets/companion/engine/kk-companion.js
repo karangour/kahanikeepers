@@ -844,8 +844,8 @@
     document.body.append(bar, rail, mute);
     mute.addEventListener('click', (e) => {
       e.stopPropagation();
-      // The tap that first allows sound (its pointerdown already unlocked) must not also mute it.
-      if (!S.unlocked || performance.now() - (S.unlockedAt || 0) < 800) { S.muted = false; unlock(); }
+      // If no sound is actually coming out yet, a tap always turns it on (never off).
+      if (!S.unlocked || !Sound.running() || performance.now() - (S.unlockedAt || 0) < 800) { S.muted = false; unlock(); }
       else S.muted = !S.muted;
       Sound.setMuted(S.muted);
       Sound.play('tick');
@@ -999,7 +999,7 @@
     // tap or key press anywhere (Begin, a scroll key, the page) starts it.
     // Phones only allow sound on a finished tap (touchend / click), not on touch-down, and a
     // refused start must be retried: so every tap tries again until sound is really running.
-    const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+    const GESTURES = ['pointerdown', 'touchend', 'click', 'keydown']; // pointerdown counts for a mouse only
     const stop = () => GESTURES.forEach((e) => window.removeEventListener(e, first, true));
     const ready = () => Sound.running() && S.listens.every((l) => !l.clip.el || l.clip.primed);
     const first = (e) => {
