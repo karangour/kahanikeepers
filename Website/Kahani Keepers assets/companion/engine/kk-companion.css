@@ -210,7 +210,10 @@ svg { display: block; }
 .kk-frame-thin { stroke-width: .8; }
 .kk-hexframe .kk-draw:not(.kk-frame-line) { stroke: var(--kk-accent); stroke-width: 2; stroke-dashoffset: calc(1 - var(--in, 1)); }
 .kk-hexframe .kk-leaf { fill: var(--kk-accent); }
-.kk-framestage .kk-hexframe { animation: kk-spin 60s linear infinite; } /* one slow clockwise turn a minute */
+.kk-framestage { --hexw: min(50vh, 40vw); } /* small enough that the turning hexagon and its curls clear the title and the words */
+.kk-framestage .kk-hexframe { width: var(--hexw); animation: kk-spin 60s linear infinite; } /* one slow clockwise turn a minute */
+.kk-framestage .kk-fl { font-size: calc(var(--hexw) * .042); } /* the words grow and shrink with the hexagon, so they always keep their room */
+.kk-framestage .kk-big { font-size: calc(var(--hexw) * .115); }
 @keyframes kk-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .kk-framestage .kk-hexframe { animation: none; } }
 .kk-ring { fill: none; stroke: var(--kk-deep); stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--prog, 0)); stroke-linecap: round; }
@@ -388,7 +391,7 @@ svg { display: block; }
 .kk-chaphead-title { margin: .12em 0 0; font-family: var(--kk-font-text); font-weight: 500; font-size: clamp(28px, 4vmin, 44px); line-height: 1.05; color: var(--kk-deep); }
 .kk-has-head .kk-route { top: calc(clamp(18px, 4.5vh, 44px) + clamp(28px, 4vmin, 44px) + 54px); }
 .kk-has-head .kk-darj { top: calc(clamp(18px, 4.5vh, 44px) + clamp(28px, 4vmin, 44px) + 92px); }
-.kk-has-head .kk-framestage { top: 12% !important; }
+.kk-has-head .kk-framestage { top: 16% !important; bottom: -15px !important; } /* centred between the title and the words */
 
 
 /* ── A listen scene without story cards: the stage and words take the full width ── */
@@ -442,7 +445,7 @@ svg { display: block; }
   .kk-chaphead-title { font-size: 22px; }
   .kk-has-head .kk-route { top: 76px; }
   .kk-has-head .kk-darj { top: 96px; }
-  .kk-has-head .kk-framestage { top: 9% !important; }
+  .kk-has-head .kk-framestage { top: 9% !important; bottom: 0 !important; }
   .kk-jeep { left: 12%; }
   .kk-hexframe { width: min(54svh, 84vw); }
   .kk-commastage { flex-direction: column; gap: 8px; padding-top: 3%; }
@@ -463,12 +466,14 @@ svg { display: block; }
   .kk-cover-note { margin: .6em auto 1em; }
   .kk-listen .kk-route { display: none; }                 /* no room for the route line on a phone */
   .kk-listen.kk-has-head .kk-darj { top: 76px; font-size: 50px; }
-  .kk-listen.kk-has-head .kk-framestage { top: 72px !important; }
+  .kk-listen.kk-has-head .kk-framestage { top: 66px !important; bottom: 6px !important; }
   .kk-listen.kk-has-head .kk-visual { height: 53%; }       /* a bit more room for the picture; the words scroll */
   .kk-listen.kk-has-head .kk-caption-wrap { top: 54.5%; }
-  .kk-hexframe { width: min(calc(53svh - 84px), 82vw); }
-  .kk-fl { font-size: 15px; }
-  .kk-big { font-size: 40px; }
+  .kk-framestage { --hexw: min(calc(60svh - 92px), 84vw); }
+  .kk-framestage .kk-fl { font-size: calc(var(--hexw) * .042); } .kk-framestage .kk-big { font-size: calc(var(--hexw) * .112); }
+  /* Chapter One: room for the hexagon to turn without its curls touching the title or the transcript */
+  .kk-listen.kk-has-head:has(.kk-framestage) .kk-visual { height: 62.5%; }
+  .kk-listen.kk-has-head:has(.kk-framestage) .kk-caption-wrap { top: 63.5%; }
   .kk-spell { letter-spacing: .22em; }
 }
 
