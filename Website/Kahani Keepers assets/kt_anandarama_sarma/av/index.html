@@ -8,16 +8,29 @@
   <link rel="icon" href="/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="/companion/engine/kk-companion.css?v=34">
 </head>
 <body>
   <main id="kk-app"></main>
   <noscript><p style="padding:2em;text-align:center">This audio-visual companion needs JavaScript to play.</p></noscript>
 
-  <!-- engine (shared by every book) -->
-  <script src="/companion/engine/kk-ornaments.js?v=34"></script>
-  <!-- this book's content + theme -->
-  <script src="book.js?v=34"></script>
-  <script src="/companion/engine/kk-companion.js?v=34"></script>
+  <!-- Loads the styles, then the engine and this book's content. The ?v= changes every minute,
+       so phones always get the latest version instead of an old saved copy. -->
+  <script>
+    (function () {
+      var v = Math.floor(Date.now() / 60000);
+      var scripts = ['/companion/engine/kk-ornaments.js', 'book.js', '/companion/engine/kk-companion.js'];
+      function run() {
+        scripts.forEach(function (src) {
+          var s = document.createElement('script');
+          s.src = src + '?v=' + v; s.async = false;
+          document.body.appendChild(s);
+        });
+      }
+      var css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = '/companion/engine/kk-companion.css?v=' + v;
+      css.onload = css.onerror = run;
+      document.head.appendChild(css);
+    })();
+  </script>
 </body>
 </html>
