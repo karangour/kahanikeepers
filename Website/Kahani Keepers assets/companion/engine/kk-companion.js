@@ -827,11 +827,13 @@
   }
   function paintMute() {
     // Sound is on by default: the button only shows "off" when the reader mutes it.
-    const b = UI.mute, off = S.muted;
-    b.querySelector('.kk-mute-icon').innerHTML = off ? ICON.mute : ICON.sound;
-    b.setAttribute('aria-label', off ? 'Turn sound on' : 'Mute');
-    b.querySelector('.kk-mute-label').textContent = S.muted ? 'Sound off' : 'Sound on';
+    // Phones block sound until the first tap: until sound is really coming out, say so.
+    const b = UI.mute, off = S.muted, waiting = !off && !S.live;
+    b.querySelector('.kk-mute-icon').innerHTML = off || waiting ? ICON.mute : ICON.sound;
+    b.setAttribute('aria-label', off || waiting ? 'Turn sound on' : 'Mute');
+    b.querySelector('.kk-mute-label').textContent = waiting ? 'Tap for sound' : off ? 'Sound off' : 'Sound on';
     b.classList.toggle('is-off', off);
+    b.classList.toggle('is-waiting', waiting);
   }
 
   function buildChrome() {
@@ -883,6 +885,8 @@
       if (l.clip.usingEl && l.clip.want) playing = true;
     }
     Sound.tick(dt, active && active.clip.holding && active.clip.vol > 0.05 ? active.mode() : 'idle');
+    const live = !!S.unlocked && Sound.running();
+    if (live !== S.live) { S.live = live; paintMute(); }
     UI.mute.classList.toggle('is-playing', S.unlocked && !S.muted);
 
     const doc = document.documentElement;

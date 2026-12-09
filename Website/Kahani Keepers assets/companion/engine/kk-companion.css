@@ -370,6 +370,10 @@ svg { display: block; }
 @keyframes kk-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 .kk-mute.is-playing .kk-eq { display: flex; }
 .kk-mute.is-off .kk-mute-label { color: var(--kk-accent); }
+.kk-mute.is-waiting { color: var(--kk-paper); background: var(--kk-deep); border-color: var(--kk-deep); animation: kk-pulse 1.8s ease-in-out infinite; }
+.kk-mute.is-waiting .kk-mute-label { display: inline !important; padding-left: 6px; }
+.kk-mute.is-waiting .kk-eq { display: none; }
+@keyframes kk-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--kk-deep) 45%, transparent); } 50% { box-shadow: 0 0 0 8px transparent; } }
 
 
 /* ── Chapter name at the top of a chapter's first scene (no separate title page) ── */
