@@ -211,7 +211,7 @@ svg { display: block; }
 .kk-hexframe .kk-draw:not(.kk-frame-line) { stroke: var(--kk-accent); stroke-width: 2; stroke-dashoffset: calc(1 - var(--in, 1)); }
 .kk-hexframe .kk-leaf { fill: var(--kk-accent); }
 .kk-framestage { --hexw: min(50vh, 40vw); } /* small enough that the turning hexagon and its curls clear the title and the words */
-.kk-framestage .kk-hexframe { width: var(--hexw); animation: kk-spin 60s linear infinite; } /* one slow clockwise turn a minute */
+.kk-framestage .kk-hexframe { width: var(--hexw); animation: kk-spin 120s linear infinite; } /* one slow clockwise turn every two minutes */
 .kk-framestage .kk-fl { font-size: calc(var(--hexw) * .042); } /* the words grow and shrink with the hexagon, so they always keep their room */
 .kk-framestage .kk-big { font-size: calc(var(--hexw) * .115); }
 @keyframes kk-spin { to { transform: rotate(360deg); } }
