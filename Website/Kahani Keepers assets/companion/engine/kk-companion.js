@@ -163,7 +163,8 @@
         if (p) this.raw[k] = fetch(this.url(p)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
       }
     },
-    start() { // must run inside a tap/key press
+    start() { // must run inside a tap/key press; safe to call again
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} // iPhone: ignore the silent switch, like video
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC && !this.ctx) {
         try {
@@ -174,11 +175,15 @@
           for (const k in this.raw) this.decoding[k] = this.raw[k].then((b) => b && this.ctx.decodeAudioData(b)).then((buf) => { if (buf) this.buffers[k] = buf; return buf; }).catch(() => null);
         } catch (_) { this.ctx = null; }
       }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume().catch(() => {});
       const a = this.decks[this.act];
       if (a && !a.on) a.on = true;
       this.decks.forEach((k) => { if (k.on) k.el.play().catch(() => {}); });
       this.setMuted(S.muted);
+    },
+    running() { // sound is really coming out: the mix is live and the music is playing
+      const a = this.decks[this.act];
+      return (!this.ctx || this.ctx.state === 'running') && (!a || !a.el.paused);
     },
     wire(el) {
       if (!this.ctx || !el) return null;
@@ -439,8 +444,8 @@
           <div class="kk-cover-actions">
             <button class="kk-btn kk-btn-primary" data-begin>${ICON.sound}<span>Begin</span></button>
           </div>
+          <div class="kk-scroll-hint" aria-hidden="true"><span></span>Scroll</div>
         </div>
-        <div class="kk-scroll-hint" aria-hidden="true"><span></span>Scroll</div>
       </div>`;
     return { el: s, steps: 1, update() {} };
   }
@@ -795,7 +800,11 @@
 
   /* ── Sound: one mute button; the first tap anywhere allows audio ────── */
   function unlock() {
-    if (S.unlocked) return;
+    if (S.unlocked) { // already set up: a later tap just (re)starts anything the browser refused
+      Sound.start();
+      S.listens.forEach((l) => { if (l.clip.playing && l.clip.el && l.clip.el.paused) { l.clip.usingEl = false; l.clip.startEl(); } });
+      return;
+    }
     S.unlocked = true; S.unlockedAt = performance.now();
     Sound.start();
     S.listens.forEach((l) => { if (!l.clip.gain) l.clip.gain = Sound.wire(l.clip.el); });
@@ -975,8 +984,12 @@
 
     // Music starts straight away where the browser allows it; otherwise the first
     // tap or key press anywhere (Begin, a scroll key, the page) starts it.
-    const first = () => { unlock(); ['pointerdown', 'keydown', 'touchend'].forEach((e) => window.removeEventListener(e, first, true)); };
-    ['pointerdown', 'keydown', 'touchend'].forEach((e) => window.addEventListener(e, first, true));
+    // Phones only allow sound on a finished tap (touchend / click), not on touch-down, and a
+    // refused start must be retried: so every tap tries again until sound is really running.
+    const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+    const stop = () => GESTURES.forEach((e) => window.removeEventListener(e, first, true));
+    const first = () => { unlock(); setTimeout(() => { if (Sound.running()) stop(); }, 500); };
+    GESTURES.forEach((e) => window.addEventListener(e, first, true));
     const probe = Sound.decks[0] && Sound.decks[0].el;
     if (probe) {
       probe.volume = 0;

@@ -85,7 +85,7 @@ svg { display: block; }
 .kk-btn-primary:hover { background: color-mix(in srgb, var(--kk-deep) 85%, black); }
 .kk-btn-ghost:hover { background: var(--kk-paper-2); }
 .kk-btn:focus-visible, .kk-mute:focus-visible, .kk-rail a:focus-visible { outline: 2px solid var(--kk-accent); outline-offset: 3px; }
-.kk-scroll-hint { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--kk-muted);
+.kk-scroll-hint { margin-top: clamp(18px, 4svh, 40px); font-size: 12px; /* sits under Begin in the page flow, so it can never overlap it */ letter-spacing: .3em; text-transform: uppercase; color: var(--kk-muted);
   display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: calc(1 - var(--zoom, 0) * 6); }
 .kk-scroll-hint span { width: 1px; height: 36px; background: var(--kk-accent); transform-origin: top; animation: kk-hint 2s ease-in-out infinite; }
 @keyframes kk-hint { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
@@ -446,6 +446,19 @@ svg { display: block; }
   .kk-fold { height: 82svh; width: calc(100vw - 24px); }
   .kk-fold-card { padding: 30px 26px 24px; }
   .kk-fold-card p { font-size: 17px; }
+
+  /* Phone fit (checked at iPhone 13 size, 390 x 664 with Safari's bars showing) */
+  .kk-cover-hex { width: min(88vw, 46svh); }
+  .kk-cover-note { margin: .6em auto 1em; }
+  .kk-listen .kk-route { display: none; }                 /* no room for the route line on a phone */
+  .kk-listen.kk-has-head .kk-darj { top: 76px; font-size: 50px; }
+  .kk-listen.kk-has-head .kk-framestage { top: 72px !important; }
+  .kk-listen.kk-has-head .kk-visual { height: 53%; }       /* a bit more room for the picture; the words scroll */
+  .kk-listen.kk-has-head .kk-caption-wrap { top: 54.5%; }
+  .kk-hexframe { width: min(calc(53svh - 84px), 82vw); }
+  .kk-fl { font-size: 15px; }
+  .kk-big { font-size: 40px; }
+  .kk-spell { letter-spacing: .22em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
