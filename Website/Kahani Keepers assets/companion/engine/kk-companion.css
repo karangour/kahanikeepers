@@ -16,10 +16,14 @@
   --kk-font-script: 'Pinyon Script', cursive;
   --kk-paper-2: color-mix(in srgb, var(--kk-paper) 88%, var(--kk-band));
   --kk-line: color-mix(in srgb, var(--kk-accent) 55%, transparent);
-  --kk-vh: 100svh;
+  /* Each page is as tall as the screen with Safari's bars hidden (lvh), so the next page never shows
+     through the see-through toolbar; what you see sits in the part that is always visible (svh). */
+  --kk-vh: 100vh;
+  --kk-sh: 100vh;
   --kk-gutter: clamp(16px, 6vw, 96px);
   --kk-cards-w: min(400px, 32vw);
 }
+@supports (height: 100lvh) { :root { --kk-vh: 100lvh; --kk-sh: 100svh; } }
 * { box-sizing: border-box; }
 html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; scroll-snap-type: y mandatory; }
 body {
@@ -41,7 +45,7 @@ svg { display: block; }
 
 .kk-scene { position: relative; height: calc(var(--steps, 1) * var(--kk-vh)); }
 .kk-snap { position: absolute; left: 0; width: 1px; height: var(--kk-vh); scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
-.kk-sticky { position: sticky; top: 0; height: var(--kk-vh); overflow: hidden; }
+.kk-sticky { position: sticky; top: 0; height: var(--kk-sh); overflow: hidden; }
 .kk-kicker {
   margin: 0 0 .5em; font-size: .72em; letter-spacing: .22em; text-transform: uppercase;
   color: var(--kk-accent); font-weight: 500;

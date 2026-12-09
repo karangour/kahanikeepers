@@ -84,14 +84,14 @@
       if (!this.gain) { e.muted = S.muted; e.volume = clamp(this.vol); }
       const p = e.play();
       this.usingEl = true;
-      if (p) p.catch(() => { this.usingEl = false; });
+      if (p) p.then(() => { this.primed = true; }).catch(() => { this.usingEl = false; });
     }
     prime() { // iOS: each element must be started once inside a tap
       if (!this.el || this.playing) return;
       const e = this.el; e.muted = true;
       const p = e.play();
       const restore = () => { e.muted = this.gain ? false : S.muted; };
-      if (p) p.then(() => { if (!this.playing) e.pause(); restore(); }).catch(restore);
+      if (p) p.then(() => { this.primed = true; if (!this.playing) e.pause(); restore(); }).catch(restore);
     }
     restart() {
       this.ended = false; this.t = 0; this.gap = 0;
@@ -802,7 +802,11 @@
   function unlock() {
     if (S.unlocked) { // already set up: a later tap just (re)starts anything the browser refused
       Sound.start();
-      S.listens.forEach((l) => { if (l.clip.playing && l.clip.el && l.clip.el.paused) { l.clip.usingEl = false; l.clip.startEl(); } });
+      S.listens.forEach((l) => {
+        const c = l.clip;
+        if (c.playing && c.el && c.el.paused) { c.usingEl = false; c.startEl(); }
+        else if (!c.primed) c.prime(); // iPhone: a voice clip only plays later if a tap started it once
+      });
       return;
     }
     S.unlocked = true; S.unlockedAt = performance.now();
@@ -988,7 +992,8 @@
     // refused start must be retried: so every tap tries again until sound is really running.
     const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
     const stop = () => GESTURES.forEach((e) => window.removeEventListener(e, first, true));
-    const first = () => { unlock(); setTimeout(() => { if (Sound.running()) stop(); }, 500); };
+    const ready = () => Sound.running() && S.listens.every((l) => !l.clip.el || l.clip.primed);
+    const first = () => { unlock(); setTimeout(() => { if (ready()) stop(); }, 500); };
     GESTURES.forEach((e) => window.addEventListener(e, first, true));
     const probe = Sound.decks[0] && Sound.decks[0].el;
     if (probe) {
