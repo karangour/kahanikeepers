@@ -145,6 +145,9 @@
     raw: {}, buffers: {}, decoding: {}, loops: [],
     url(p) { return /^(media\/|\.\.?\/|\/|https?:)/.test(p) ? p : this.cfg.base + p; },
     init(u = {}) {
+      // iPhone: treat this page as media playback (like a video), so the silent switch doesn't mute it.
+      // Set before any audio element exists.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
       const d = SOUND_DEFAULTS;
       this.cfg = { base: u.base || d.base, levels: { ...d.levels, ...u.levels }, fade: { ...d.fade, ...u.fade }, sfx: { ...d.sfx, ...u.sfx } };
       let beds = u.bed === undefined ? d.bed : u.bed;
@@ -175,10 +178,16 @@
           for (const k in this.raw) this.decoding[k] = this.raw[k].then((b) => b && this.ctx.decodeAudioData(b)).then((buf) => { if (buf) this.buffers[k] = buf; return buf; }).catch(() => null);
         } catch (_) { this.ctx = null; }
       }
-      if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume().catch(() => {});
+      if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') {
+        this.ctx.resume().catch((e) => { this.lastErr = 'resume: ' + e.message; });
+        try { // iPhone: a silent sound started inside the tap switches the audio on for good
+          const b = this.ctx.createBuffer(1, 1, 22050), n = this.ctx.createBufferSource();
+          n.buffer = b; n.connect(this.ctx.destination); n.start(0);
+        } catch (_) {}
+      }
       const a = this.decks[this.act];
       if (a && !a.on) a.on = true;
-      this.decks.forEach((k) => { if (k.on) k.el.play().catch(() => {}); });
+      this.decks.forEach((k) => { if (k.on) k.el.play().catch((e) => { this.lastErr = 'music: ' + e.name + ' ' + e.message; }); });
       this.setMuted(S.muted);
     },
     running() { // sound is really coming out: the mix is live and the music is playing
@@ -993,7 +1002,10 @@
     const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
     const stop = () => GESTURES.forEach((e) => window.removeEventListener(e, first, true));
     const ready = () => Sound.running() && S.listens.every((l) => !l.clip.el || l.clip.primed);
-    const first = () => { unlock(); setTimeout(() => { if (ready()) stop(); }, 500); };
+    const first = (e) => {
+      if (e && e.type === 'pointerdown' && e.pointerType !== 'mouse') return; // phones: wait for the finger to lift
+      unlock(); setTimeout(() => { if (ready()) stop(); }, 500);
+    };
     GESTURES.forEach((e) => window.addEventListener(e, first, true));
     const probe = Sound.decks[0] && Sound.decks[0].el;
     if (probe) {
@@ -1014,6 +1026,28 @@
     requestAnimationFrame(frame);
   }
 
+  // Add ?sound-check to the page address to see, on the phone itself, what the audio is doing.
+  function soundCheck() {
+    if (!/[?&]sound-check/.test(location.search)) return;
+    const box = el('pre', 'kk-soundcheck');
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:10px;background:rgba(0,0,0,.82);color:#fff;font:11px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;border-radius:8px;pointer-events:none';
+    document.body.append(box);
+    const taps = [];
+    ['pointerdown', 'pointerup', 'touchend', 'click'].forEach((t) => window.addEventListener(t, (e) => { taps.push(t + (e.pointerType ? ':' + e.pointerType : '')); if (taps.length > 6) taps.shift(); }, true));
+    setInterval(() => {
+      const d = Sound.decks[Sound.act], c = S.active && S.active.clip;
+      box.textContent = [
+        'audioSession: ' + (navigator.audioSession ? navigator.audioSession.type : 'not supported'),
+        'mix: ' + (Sound.ctx ? Sound.ctx.state : 'not made yet') + '   unlocked: ' + !!S.unlocked + '   muted: ' + !!S.muted,
+        'music: ' + (d ? (d.el.paused ? 'PAUSED' : 'playing') + ' t=' + d.el.currentTime.toFixed(1) + ' ready=' + d.el.readyState + ' gain=' + (d.gain ? d.gain.gain.value.toFixed(2) : 'none') : 'none'),
+        'voice: ' + (c ? (c.el.paused ? 'paused' : 'playing') + ' t=' + c.t.toFixed(1) + ' enabled=' + !!c.primed + ' gain=' + (c.gain ? c.gain.gain.value.toFixed(2) : 'none') : 'no clip on this page'),
+        'last error: ' + (Sound.lastErr || 'none'),
+        'taps: ' + taps.join(' '),
+        navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''),
+      ].join('\n');
+    }, 400);
+  }
+
   window.KK = {
     registerStage: (name, fn) => { STAGES[name] = fn; },
     registerScene: (name, fn) => { SCENES[name] = fn; },
@@ -1022,6 +1056,7 @@
     next: () => page(1),
     prev: () => page(-1),
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  const go = () => { boot(); soundCheck(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+  else go();
 })();
