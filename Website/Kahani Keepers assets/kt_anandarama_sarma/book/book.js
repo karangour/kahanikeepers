@@ -3,7 +3,7 @@
  * 2. A scroll, swipe or key turns one page; the paper bends as it turns.
  *    Phones see one page at a time, wide screens see a two-page spread.
  * 3. Cards open and close once as their page arrives, and open fully when tapped.
- *    A gold vine runs through the margins, linking the graphics from page to page.
+ *    A gold branch grows along the foot of the pages, from one page to the next.
  */
 (function () {
   'use strict';
@@ -35,7 +35,7 @@
       if (pw * 2 > W - 2 * m) { pw = (W - 2 * m) / 2; ph = pw / .7072; }
       fs = Math.min(20, Math.max(14.5, pw * .0305)); padx = pw * .1; padt = pw * .11; padb = pw * .1;
     } else if (W < 600) {
-      pw = W; ph = H; fs = Math.min(20, Math.max(16.5, pw * .047)); padx = Math.max(20, pw * .065); padt = 58; padb = 44;
+      pw = W; ph = H; fs = Math.min(20, Math.max(16.5, pw * .047)); padx = Math.max(20, pw * .065); padt = 58; padb = 56;
     } else {
       ph = H - 40; pw = Math.min(W - 40, ph * .74); fs = Math.min(21, Math.max(16, pw * .034)); padx = pw * .09; padt = Math.max(58, pw * .1); padb = pw * .08;
     }
@@ -206,6 +206,7 @@
       pc.innerHTML = ''; cur.html.push(quotePage(html, fs)); cur = null;
     };
     const phMax = () => pc.getBoundingClientRect().height;
+    const fsPx = () => parseFloat(getComputedStyle(pageEl).fontSize);
 
     fullPage('cover dark full', coverPage());
     const B = D.blocks;
@@ -243,6 +244,26 @@
         case 'back': fullPage('back full', backPage()); break;
       }
     }
+    // pages left mostly empty: a lone card or graphic is centred (cards a little larger, between
+    // two ornaments); a large gap under the text gets a quiet ornament of its own
+    pages.forEach((p) => {
+      if (p.type !== 'text' || !p.html.length) return;
+      pageEl.className = 'kb-page text'; pc.innerHTML = p.html.join('');
+      const r = pc.getBoundingClientRect(), used = pc.lastElementChild.getBoundingClientRect().bottom - r.top, gap = r.height - used;
+      const words = p.html.some((h) => (/^<p class="/.test(h) && !h.includes('kb-sign')) || h.startsWith('<div class="kb-verse'));
+      const fits = (html) => { pc.innerHTML = html.join(''); return pc.lastElementChild.getBoundingClientRect().bottom <= r.bottom + .5; };
+      if (!words && used < r.height * .72) {
+        let html = p.html.slice();
+        if (html.length === 1 && html[0].includes('kb-mini')) {
+          const id = html[0].match(/data-card="([^"]+)"/)[1];
+          for (const ms of [1.35, 1.2]) { const big = [cardHTML(id, ms)]; if (fits(big)) { html = big; break; } }
+        }
+        const framed = [ornHTML(), ...html, ornHTML()];
+        p.html = fits(framed) ? framed : html; p.type = 'text center';
+      } else if (gap > r.height * .2) {
+        p.html.push(`<div class="kb-fill" style="height:${Math.floor(gap - 4)}px">${gap > fsPx() * 8 ? `<div class="tile an an-hex">${A.tile}</div>` : ''}${ornHTML()}</div>`);
+      }
+    });
     meas.remove();
     pages.forEach((p, i) => { p.n = i; });
     pages.forEach((p) => { p.html = p.html.map((h) => h.replace(/data-pp="(\d+)"><\/b>/g, (m, n) => `data-pp="${n}">${pageForPrint(+n)}</b>`)); });
@@ -266,85 +287,98 @@
     return e;
   }
 
-  // ---------------------------------------------------------------- the gold vine
-  // A thin stem runs up the outer margin of every page that carries a graphic, sending a tendril
-  // to touch each one. It runs on from page to page while the graphics continue; where a page has
-  // none it rests, and a new shoot starts from the foot of the next page that does.
-  const GRAPHIC = /kb-(box|hex|mini|fig|orn|chap|title)\b/;
-  const hasG = (i) => i >= 0 && i < pages.length && pages[i].type === 'text' && GRAPHIC.test(pages[i].html.join(''));
-  const boxOf = (el, page) => { let x = 0, y = 0, e = el; while (e && e !== page) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; };
+  // ---------------------------------------------------------------- the gold branch
+  // One branch runs along the foot of the whole book. On each page it comes in from the left edge,
+  // wanders slowly to the right while the page is read, and waits with a bud at the bottom right.
+  // When the page turns it grows over the edge, and carries on along the foot of the next page.
+  const bez = (x1, y1, x2, y2) => {      // css-style cubic-bezier easing, and its inverse
+    const B = (t, a, b) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+    const solve = (x) => { let lo = 0, hi = 1; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (B(m, x1, x2) < x) lo = m; else hi = m; } return (lo + hi) / 2; };
+    const f = (x) => B(solve(x), y1, y2);
+    f.inv = (y) => { let lo = 0, hi = 1; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (f(m) < y) lo = m; else hi = m; } return (lo + hi) / 2; };
+    return f;
+  };
+  const GROW = bez(.22, .5, .4, 1);
+  const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const leafPath = 'M0 0C2.6-2.9 7.2-3.3 10.5 0C7.2 3.3 2.6 2.9 0 0Z';
-  function vine(e, i) {
-    if (!e || e.dataset.vine) return; e.dataset.vine = '1';
-    if (!hasG(i)) return;
-    const placed = e.isConnected; if (!placed) holder.appendChild(e);
-    const fs = parseFloat(getComputedStyle(e).fontSize);
-    const right = mode !== 'spread' || i % 2 === 0, s = right ? 1 : -1;
-    const mx = right ? PW - PADX * .5 : PADX * .5, amp = Math.min(PADX * .17, 7), lam = PH * .23;
-    const X = (y) => mx + amp * Math.sin((i * PH + y) / lam * 2 * Math.PI);
-    const pc = e.querySelector('.kb-pc');
-    let top = null; const anchors = [];
-    [...pc.children].forEach((el) => {
-      const c = el.classList; const b = boxOf(el, e);
-      if (c.contains('kb-chap')) { top = b.y + b.h; return; }
-      let ax, ay = b.y + b.h / 2;
-      if (c.contains('kb-orn')) ax = b.x + b.w / 2 + s * 3.4 * fs;
-      else if (c.contains('kb-mini')) {
-        const t = el.querySelector(c.contains('folded') ? '.m-card' : c.contains('pullout') ? '.m-pocket' : '.m-acc > .m-pn');
-        const tb = boxOf(t, e); const off = c.contains('accordion') ? parseFloat(t.parentNode.style.getPropertyValue('--x0')) : 0;
-        ax = right ? tb.x + off + tb.w : tb.x + off; ay = tb.y + tb.h / 2;
-      } else if (c.contains('kb-hex')) ax = right ? b.x + b.w * .985 : b.x + b.w * .015;
-      else if (c.contains('kb-box') || c.contains('kb-fig') || c.contains('kb-title')) ax = right ? b.x + b.w : b.x;
-      else return;
-      anchors.push([ax, ay]);
-    });
-    if (!placed) e.remove();
-    const nextOn = hasG(i + 1) && !pages[i + 1].chapterStart, prevOn = hasG(i - 1) && !pages[i].chapterStart;
-    const yB = nextOn ? PH + 2 : PH - PADB * .42;
-    let yT = top != null ? top : prevOn ? -2 : Math.max(PADT * .4, Math.min(...anchors.map((a) => a[1])) - 2.2 * fs);
-    if (!isFinite(yT)) yT = PADT;
-    const pts = []; for (let y = yB; y > yT; y -= 4) pts.push([X(y), y]); pts.push([X(yT), yT]);
-    if (top == null && !prevOn) {          // the shoot ends in a curl
-      const [ex, ey] = pts[pts.length - 1], R = Math.min(5.5, PADX * .22), cx = ex + s * R;
-      for (let k = 1; k <= 26; k++) { const t = k / 26, th = (s > 0 ? Math.PI : 0) + s * t * 2.6 * Math.PI, r = R * (1 - t * .72); pts.push([cx + r * Math.cos(th), ey + r * Math.sin(th)]); }
+  const growTime = () => mode === 'spread' ? 9 : 14;
+  function branch(e, i) {
+    if (!e || e.dataset.br) return; e.dataset.br = '1';
+    const R = rng(i * 7919 + 101), fs = parseFloat(getComputedStyle(doc).getPropertyValue('--fs')) || 18;
+    const left = mode === 'spread' && i % 2 === 1, last = i === pages.length - 1, first = i === 0;
+    const yS = PH - PADB * .44, top = PH - PADB * .8, bot = PH - Math.max(5, PADB * .12);
+    const xw = left ? PW + 1 : last ? PW - PADX * 1.2 : PW - Math.max(16, PADX * .6);
+    const num = e.querySelector('.kb-pf') ? [PW / 2 - 1.5 * fs, PW / 2 + 1.5 * fs] : null;
+    const dipY = PH - Math.max(6, PADB * .16);
+    // knots: random walk across the band, dipping under the page number
+    const k = [[first ? PADX * .5 : -1, yS]]; let x = k[0][0], y = yS;
+    while (x < xw - 50) {
+      x += 34 + R() * 46; if (x > xw - 30) break;
+      if (num && x > num[0] - 18 && x < num[1] + 18) { k.push([num[0] - 6, dipY]); k.push([num[1] + 6, dipY]); x = num[1] + 6; y = dipY; continue; }
+      y = Math.max(top, Math.min(bot, y + (R() - .5) * PADB * .7)); k.push([x, y]);
     }
-    const len = yB - yT, T = Math.min(4.2, Math.max(2.2, len / 150)), d0 = .5;
-    const at = (y) => (d0 + T * Math.min(1, Math.max(0, (yB - y) / len))).toFixed(2);
-    const P = (a) => a.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1));
-    let svg = `<path class="s" pathLength="1" style="--t:${T}s;--d:${d0}s" d="M${P(pts).join('L')}"/>`;
-    anchors.forEach(([ax, ay]) => {
-      const y0 = Math.min(yB - 4, ay + 1.4 * fs), sx = X(y0);
-      svg += `<path class="s t" pathLength="1" style="--t:.9s;--d:${at(y0)}s" d="M${sx.toFixed(1)} ${y0.toFixed(1)}C${sx.toFixed(1)} ${(ay + 2).toFixed(1)} ${(ax + s * 12).toFixed(1)} ${ay.toFixed(1)} ${ax.toFixed(1)} ${ay.toFixed(1)}"/>` +
-        `<circle class="dot" style="--d:${(+at(y0) + .8).toFixed(2)}s" cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="1.9"/>`;
-    });
-    const sc = (fs / 18).toFixed(3);
-    for (let y = yB - lam * .3, k = 0; y > yT + 10; y -= lam * .36, k++) {
-      const a = (k % 2 ? -1 : 1) * 58 - 90;
-      svg += `<g transform="translate(${X(y).toFixed(1)} ${y.toFixed(1)}) rotate(${a}) scale(${sc})"><path class="lf" style="--d:${at(y)}s" d="${leafPath}"/></g>`;
+    k.push([xw - 14, yS + (R() - .5) * 4]); k.push([xw, yS]);
+    const seg = (pts) => {               // Catmull-Rom through the knots
+      let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      for (let j = 0; j < pts.length - 1; j++) {
+        const p0 = pts[j - 1] || pts[j], p1 = pts[j], p2 = pts[j + 1], p3 = pts[j + 2] || p2;
+        d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      }
+      return d;
+    };
+    const T = growTime(), x0 = k[0][0];
+    const at = (px) => (T * GROW.inv(Math.max(0, Math.min(1, (px - x0) / (xw - x0)))) + .3).toFixed(2);
+    const yAt = (px) => { for (let j = 0; j < k.length - 1; j++) if (px <= k[j + 1][0]) { const t = (px - k[j][0]) / (k[j + 1][0] - k[j][0] || 1); return k[j][1] + (k[j + 1][1] - k[j][1]) * t; } return yS; };
+    const sc = (fs / 18 * (mode === 'spread' ? 1.15 : 1)).toFixed(3);
+    let svg = `<path class="s main" pathLength="1" style="--t:${T}s" d="${seg(k)}"/>`;
+    // leaves and small curling tendrils, kept inside the band and clear of the page number
+    for (let px = x0 + 20 + R() * 20; px < xw - 24; px += 22 + R() * 30) {
+      if (num && px > num[0] - 14 && px < num[1] + 14) continue;
+      const py = yAt(px), up = R() < .5;
+      if (R() < .16) {
+        const r = 3 + R() * 2.5, s = up ? -1 : 1, cy = py + s * r * 1.1;
+        if (cy - r < top - PADB * .1 || cy + r > PH - 2) continue;
+        let c = `M${px.toFixed(1)} ${py.toFixed(1)}`;
+        for (let q = 1; q <= 18; q++) { const t = q / 18, th = -s * Math.PI / 2 + t * 2.4 * Math.PI, rr = r * (1 - t * .65); c += `L${(px + r * .9 + rr * Math.cos(th) - r * .9 * (1 - t)).toFixed(1)} ${(cy + rr * Math.sin(th)).toFixed(1)}`; }
+        svg += `<path class="s tw" pathLength="1" style="--t:1.4s;--d:${at(px)}s" d="${c}"/>`;
+        continue;
+      }
+      const ang = (up ? -1 : 1) * (28 + R() * 34) + (R() < .3 ? 180 : 0);
+      const tipY = py + Math.sin(ang * Math.PI / 180) * 10.5 * sc;
+      if (tipY < top - PADB * .12 || tipY > PH - 2) continue;
+      svg += `<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${ang.toFixed(0)}) scale(${sc})"><path class="lf" style="--d:${at(px)}s" d="${leafPath}"/></g>`;
     }
-    if (!nextOn) svg += `<g transform="translate(${X(yB).toFixed(1)} ${yB.toFixed(1)}) rotate(-150) scale(${sc})"><path class="lf" style="--d:.4s" d="${leafPath}"/></g><g transform="translate(${X(yB).toFixed(1)} ${yB.toFixed(1)}) rotate(-30) scale(${sc})"><path class="lf" style="--d:.5s" d="${leafPath}"/></g>`;
+    if (last) {                          // the very end: a final curl
+      let c = `M${xw.toFixed(1)} ${yS.toFixed(1)}`; const r = 7;
+      for (let q = 1; q <= 30; q++) { const t = q / 30, th = Math.PI / 2 - t * 2.6 * Math.PI, rr = r * (1 - t * .7); c += `L${(xw + rr * Math.cos(th)).toFixed(1)} ${(yS - r + rr * Math.sin(th)).toFixed(1)}`; }
+      svg += `<path class="s tw" pathLength="1" style="--t:2s;--d:${(T + .3).toFixed(2)}s" d="${c}"/>`;
+    } else if (!left) {                  // waiting: a bud at the bottom right, and the stretch over the edge
+      svg += `<path class="s tail" pathLength="1" d="M${xw.toFixed(1)} ${yS.toFixed(1)}C${(xw + 6).toFixed(1)} ${(yS + 2).toFixed(1)} ${(PW - 4).toFixed(1)} ${(yS - 1).toFixed(1)} ${(PW + 2).toFixed(1)} ${yS.toFixed(1)}"/>`;
+      svg += `<g class="bud" style="--d:${(T + .3).toFixed(2)}s" transform="translate(${xw.toFixed(1)} ${yS.toFixed(1)}) scale(${sc})"><g><path class="lf" d="${leafPath}" transform="rotate(-40)"/><path class="lf" d="${leafPath}" transform="rotate(40)"/><circle r="2.6"/></g></g>`;
+    }
     const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    v.setAttribute('class', 'kb-vine'); v.setAttribute('viewBox', `0 0 ${PW} ${PH}`); v.innerHTML = svg;
-    e.insertBefore(v, e.firstChild);
+    v.setAttribute('class', 'kb-branch'); v.setAttribute('viewBox', `0 0 ${PW} ${PH}`); v.innerHTML = svg;
+    e.appendChild(v);
   }
 
   // ---------------------------------------------------------------- stage: the book and its turning leaf
   // The page being turned is drawn as a strip of narrow hinged slices, each bending a little more
   // than the last, so the paper curls as it lifts and lies flat again as it lands.
-  let stage, book, slotL, slotR, leaf, bar, steps = 0, step = 0, segs = [], fNow = 0, raf = 0, busy = false, queued = 0, turnDir = 0, under = [];
+  let stage, book, slotL, slotR, shL, shR, leaf, bar, steps = 0, step = 0, segs = [], fNow = 0, raf = 0, busy = false, queued = 0, turnDir = 0;
   let PW = 390, PH = 700, PADX = 26, PADT = 56, PADB = 46;
   function build() {
     stage = make('div', ''); stage.id = 'kb-stage';
     book = make('div', 'kb-book');
     slotL = make('div', 'kb-slot left'); slotR = make('div', 'kb-slot right');
-    leaf = make('div', 'kb-leaf'); book.append(slotL, slotR, leaf); stage.appendChild(book);
+    leaf = make('div', 'kb-leaf'); shL = make('i', 'kb-shade left'); shR = make('i', 'kb-shade right');
+    book.append(slotL, slotR, shL, shR, leaf); stage.appendChild(book);
     bar = make('div', 'kb-bar', '<i></i>');
     holder = make('div', 'kb-measure');
     const btn = make('button', 'kb-menu-btn', '<span></span>'); btn.setAttribute('aria-label', 'Contents'); btn.onclick = openMenu;
     document.body.append(stage, bar, btn, holder);
   }
   const fill = (slot, e) => { if (slot.firstChild !== e || slot.childElementCount !== (e ? 1 : 0)) slot.replaceChildren(...(e ? [e] : [])); };
-  const live = (i) => { const e = pageEl(i); vine(e, i); return e; };
+  const live = (i) => { const e = pageEl(i); branch(e, i); return e; };
   const visible = (s) => mode === 'spread' ? [2 * s - 1, 2 * s] : [s];
   const reveal = (e) => { if (e && !e.classList.contains('in')) { void e.offsetWidth; e.classList.add('in'); } };
 
@@ -358,29 +392,40 @@
     c.classList.add('kb-clone'); c.style.left = -off + 'px';
     return c;
   }
-  function buildLeaf(front, back) {
-    const n = mode === 'spread' ? 9 : 8, w = PW / n;
-    segs = []; leaf.replaceChildren();
-    let parent = leaf;
+  // The leaf is cut into a few hinged slices, each with a thin shade layer of its own. Only the
+  // slices' transforms and the shade layers change while a page turns, so the browser never has to
+  // restyle the page text underneath, and the turn stays smooth.
+  let pre = null;
+  function buildLeaf(front, back, into) {
+    const n = mode === 'spread' ? 7 : 6, w = PW / n, out = [];
+    let parent = into;
     for (let k = 0; k < n; k++) {
       const seg = make('div', 'kb-seg'); seg.style.width = w + 'px'; seg.style.left = k ? w + 'px' : '0';
       const f = make('div', 'kb-sf'), b = make('div', 'kb-sb');
-      f.appendChild(clonePage(front, k * w)); b.appendChild(clonePage(back, (n - k - 1) * w));
-      if (mode !== 'spread') b.firstChild.classList.add('blank');
-      seg.append(f, b); parent.appendChild(seg); parent = seg; segs.push(seg);
+      const fc = clonePage(front, k * w); fc.classList.add('go'); f.appendChild(fc);
+      b.appendChild(clonePage(back, (n - k - 1) * w)); if (mode !== 'spread') b.firstChild.classList.add('blank');
+      const fs = make('i', 'kb-shf'), bs = make('i', 'kb-shb'); f.appendChild(fs); b.appendChild(bs);
+      seg.append(f, b); parent.appendChild(seg); parent = seg; out.push({ seg, fs, bs });
     }
+    return out;
+  }
+  const leafPages = (l) => mode === 'spread' ? [2 * l, 2 * l + 1] : [l, -1];
+  function prebuild() {                    // quietly prepare the next forward turn while the reader reads
+    if (busy || pre || step >= steps - 1) return;
+    const [a, b] = leafPages(step), box = make('div');
+    pre = { l: step, box, segs: buildLeaf(live(a), b >= 0 ? live(b) : null, box) };
   }
   function setupTurn(l, dir) {             // the leaf turns from step l to step l + 1
     turnDir = dir;
-    if (mode === 'spread') {
-      const F = live(2 * l), Bk = live(2 * l + 1), uL = live(2 * l - 1), uR = live(2 * l + 2);
-      buildLeaf(F, Bk); fill(slotL, uL); fill(slotR, uR); under = dir > 0 ? [uR] : [uL];
-    } else {
-      const F = live(l), uR = live(l + 1);
-      buildLeaf(F, null); fill(slotL, null); fill(slotR, uR); under = dir > 0 ? [uR] : [];
-    }
+    const [a, b] = leafPages(l);
+    if (pre && pre.l === l && dir > 0) { leaf.replaceChildren(...pre.box.childNodes); segs = pre.segs; }
+    else { leaf.replaceChildren(); segs = buildLeaf(live(a), b >= 0 ? live(b) : null, leaf); }
+    pre = null;
+    if (mode === 'spread') { fill(slotL, live(2 * l - 1)); fill(slotR, live(2 * l + 2)); }
+    else { fill(slotL, null); fill(slotR, live(l + 1)); }
     leaf.style.display = '';
   }
+  const grad = (dir, a0, a1) => `linear-gradient(${dir}, rgba(40,30,15,${a0.toFixed(3)}), rgba(40,30,15,${a1.toFixed(3)}))`;
   function setF(f) {
     fNow = f;
     const n = segs.length; if (!n) return;
@@ -394,16 +439,14 @@
       const rel = k ? curl * k / wsum : base; phi += rel;
       const [f1, b1] = sh(phi + (k + 1 < n ? curl * (k + 1) / wsum / 2 : 0));
       if (!k) [pf, pb] = sh(phi);
-      const st = segs[k].style;
-      st.transform = `rotateY(${rel.toFixed(2)}deg)`;
-      st.setProperty('--f0', pf.toFixed(3)); st.setProperty('--f1', f1.toFixed(3));
-      st.setProperty('--b0', pb.toFixed(3)); st.setProperty('--b1', b1.toFixed(3));
+      const g = segs[k];
+      g.seg.style.transform = `rotateY(${rel.toFixed(2)}deg)`;
+      g.fs.style.background = grad('90deg', pf, f1); g.bs.style.background = grad('270deg', pb, b1);
       pf = f1; pb = b1;
     }
     const lift = Math.sin(Math.PI * f);
-    if (mode === 'spread') { slotR.style.setProperty('--shade', (lift * (f < .5 ? .7 : .35)).toFixed(3)); slotL.style.setProperty('--shade', (f > .5 ? lift * .55 : 0).toFixed(3)); }
-    else slotR.style.setProperty('--shade', (lift * .6 * (1 - f * .5)).toFixed(3));
-    if ((turnDir > 0 && f > .42) || (turnDir < 0 && f < .58)) under.forEach(reveal);
+    if (mode === 'spread') { shR.style.opacity = (lift * (f < .5 ? .7 : .35)).toFixed(3); shL.style.opacity = (f > .5 ? lift * .55 : 0).toFixed(3); }
+    else shR.style.opacity = (lift * .6 * (1 - f * .5)).toFixed(3);
   }
   function settle(s) {
     cancelAnimationFrame(raf);
@@ -412,27 +455,30 @@
     const vis = visible(step);
     if (mode === 'spread') { fill(slotL, live(vis[0])); fill(slotR, live(vis[1])); }
     else { fill(slotL, null); fill(slotR, live(vis[0])); }
-    slotL.style.setProperty('--shade', 0); slotR.style.setProperty('--shade', 0);
+    shL.style.opacity = 0; shR.style.opacity = 0;
     // pages close by keep their finished look; pages further away will play again when you return
     cache.forEach((e, i) => { if (Math.abs(stepOf(i) - step) > 2) e.classList.remove('in'); });
+    // on a spread the branch crosses the left page first, then the right
+    if (mode === 'spread') { const r = cache.get(vis[1]); if (r && !r.classList.contains('in')) r.style.setProperty('--bd', cache.get(vis[0]) ? growTime() + 's' : '0s'); }
     requestAnimationFrame(() => vis.forEach((i) => reveal(cache.get(i))));
+    pre = null; clearTimeout(settle.t); settle.t = setTimeout(prebuild, 700);
     bar.firstChild.style.width = (100 * step / Math.max(1, steps - 1)).toFixed(2) + '%';
     const cur = pages[Math.min(pages.length - 1, Math.max(0, mode === 'spread' ? 2 * step : step))];
     if (cur && cur.print) { const tag = '#page=' + cur.print; if (location.hash !== tag) history.replaceState(null, '', tag); }
     else if (step === 0 && location.hash) history.replaceState(null, '', location.pathname);
   }
-  const DUR = () => mode === 'spread' ? 1700 : 1500;
-  const ease = (k) => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const DUR = () => mode === 'spread' ? 1600 : 1400;
+  const ease = bez(.3, .12, .2, 1);   // moves at once, then settles gently
   function animate(to, dur, done) {
     cancelAnimationFrame(raf);
     const from = fNow, t0 = performance.now(), d = Math.max(420, dur * Math.pow(Math.abs(to - from), .75));
     const tick = (now) => { const k = Math.min(1, (now - t0) / d); setF(from + (to - from) * ease(k)); if (k < 1) raf = requestAnimationFrame(tick); else done(); };
     raf = requestAnimationFrame(tick);
   }
-  function finish(s) { settle(s); busy = false; if (queued) { const d = queued; queued = 0; turn(d); } }
+  function finish(s) { settle(s); busy = false; if (queued) { const d = Math.sign(queued); queued -= d; turn(d); } }
   function turn(dir) {
     if (doc.classList.contains('kb-locked')) return;
-    if (busy) { queued = dir; return; }
+    if (busy) { queued = Math.sign(queued) === -dir ? dir : Math.max(-3, Math.min(3, queued + dir)); return; }
     const target = step + dir; if (target < 0 || target > steps - 1) return;
     if (reduce) { settle(target); return; }
     busy = true;
@@ -505,16 +551,22 @@
       const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); goPrint(+go.dataset.go); }
     });
     stage.addEventListener('keydown', (e) => { const c = e.target.closest('[data-card]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); openCard(c.dataset.card); } });
-    // wheel and trackpad: one gesture turns one page
-    let acc = 0, held = false, quiet;
+    // wheel and trackpad: each new gesture turns one page. A trackpad keeps sending fading
+    // "inertia" events after a flick; those are ignored, but a fresh push (the events grow
+    // stronger again, change direction, or come after a pause) is a new gesture.
+    let acc = 0, armed = true, lastAt = 0, lastAbs = 0, lastSign = 0, lastTurn = 0;
     addEventListener('wheel', (e) => {
       if (doc.classList.contains('kb-locked')) return;
       e.preventDefault();
-      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      clearTimeout(quiet); quiet = setTimeout(() => { acc = 0; held = false; }, 240);
-      if (held) return;
-      acc += d * (e.deltaMode === 1 ? 30 : 1);
-      if (Math.abs(acc) > 45) { turn(Math.sign(acc)); acc = 0; held = true; }
+      const now = performance.now(), d0 = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      const d = d0 * (e.deltaMode === 1 ? 30 : e.deltaMode === 2 ? 400 : 1), a = Math.abs(d), sg = Math.sign(d);
+      if (!sg) return;
+      const fresh = now - lastAt > 160 || sg !== lastSign || (a > lastAbs * 1.5 + 4 && now - lastTurn > 260);
+      lastAt = now; lastAbs = a; lastSign = sg;
+      if (fresh) { acc = 0; armed = true; }
+      if (!armed) return;
+      acc += d;
+      if (Math.abs(acc) >= 18) { armed = false; lastTurn = now; turn(sg); }
     }, { passive: false });
     // touch: the page follows the finger, then finishes (or falls back) slowly
     let t = null;
