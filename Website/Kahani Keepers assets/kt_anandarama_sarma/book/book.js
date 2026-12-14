@@ -302,6 +302,69 @@
   const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const leafPath = 'M0 0C2.6-2.9 7.2-3.3 10.5 0C7.2 3.3 2.6 2.9 0 0Z';
   const growTime = () => mode === 'spread' ? 9 : 14;
+  // Offshoots: thin climbers leave the main branch, rise up the side margins, and send tendrils
+  // into the blank spaces of the text: the gaps between paragraphs, and the empty end of a
+  // paragraph's last line. They never cross a word.
+  const boxOf = (el, page) => { let x = 0, y = 0, n = el; while (n && n !== page) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; };
+  function freeSpace(e) {
+    const placed = e.isConnected; if (!placed) holder.appendChild(e);
+    const pr = e.getBoundingClientRect(), pc = e.querySelector('.kb-pc');
+    const kids = [...pc.children].map((el) => ({ el, b: boxOf(el, e) }));
+    let topB = PADT * .9; const chap = kids.find((k) => k.el.classList.contains('kb-chap')); if (chap) topB = chap.b.y + chap.b.h + 12;
+    const gaps = [], ends = [];
+    for (let j = 0; j < kids.length - 1; j++) {
+      const a = kids[j].b, b = kids[j + 1].b, g = b.y - (a.y + a.h);
+      if (g >= 9 && a.y + a.h > topB) gaps.push({ y: (a.y + a.h + b.y) / 2, g });
+    }
+    kids.forEach(({ el }) => {           // where a paragraph's last line stops short, there is room to its right
+      if (el.tagName !== 'P' || el.classList.contains('split') || el.classList.contains('kb-sign')) return;
+      const rg = document.createRange(); rg.selectNodeContents(el); const rs = [...rg.getClientRects()].filter((r) => r.width > 0);
+      if (rs.length < 2) return;
+      const last = rs[rs.length - 1], line = rs.filter((r) => Math.abs(r.top - last.top) < 3);
+      const right = Math.max(...line.map((r) => r.right)) - pr.left, top = Math.min(...line.map((r) => r.top)) - pr.top, bot = Math.max(...line.map((r) => r.bottom)) - pr.top;
+      const free = PW - PADX - right;
+      if (free > 46 && top > topB) ends.push({ y: (top + bot) / 2, x: right + 10, free: free - 14 });
+    });
+    if (!placed) e.remove();
+    return { topB, gaps, ends };
+  }
+  function climbers(e, i, R, sc, startAt, yAt) {
+    const sp = freeSpace(e), colW = PW - 2 * PADX, band = PH - PADB * .9, out = [];
+    const sides = mode === 'spread' ? (i % 2 ? ['L'].concat(R() < .4 ? ['R'] : []) : ['R'].concat(R() < .4 ? ['L'] : [])) : ['L', 'R'].filter(() => R() < .82);
+    if (!sides.length) sides.push(R() < .5 ? 'L' : 'R');
+    let svg = '';
+    sides.forEach((side) => {
+      const L = side === 'L', s = L ? 1 : -1, mx = L ? PADX * .5 : PW - PADX * .5, amp = Math.min(PADX * .13, 5);
+      const bx = L ? PADX * 1.3 : PW - PADX * 1.8, by = yAt(bx) - 1;
+      const yTop = Math.max(sp.topB, PH * (.12 + R() * .5)); if (by - yTop < 80) return;
+      const ph = R() * 6, lam = 26 + R() * 14, X = (y) => mx + amp * Math.sin(y / lam + ph);
+      const y0 = by - 18;
+      let d = `M${bx.toFixed(1)} ${by.toFixed(1)}C${(bx - s * 6).toFixed(1)} ${(by - 6).toFixed(1)} ${X(y0).toFixed(1)} ${(y0 + 8).toFixed(1)} ${X(y0).toFixed(1)} ${y0.toFixed(1)}`;
+      for (let y = y0 - 4; y > yTop; y -= 4) d += `L${X(y).toFixed(1)} ${y.toFixed(1)}`;
+      const r = Math.min(4.5, PADX * .18), cx = X(yTop) - s * r;      // a curl at the top, turning outwards
+      for (let q = 1; q <= 20; q++) { const t = q / 20, th = (L ? 0 : Math.PI) - s * t * 2.4 * Math.PI, rr = r * (1 - t * .65); d += `L${(cx + rr * Math.cos(th)).toFixed(1)} ${(yTop + rr * Math.sin(th)).toFixed(1)}`; }
+      const t0 = +startAt(bx), Tc = 4 + (by - yTop) / 70, when = (y) => (t0 + Tc * Math.min(1, Math.max(0, (by - y) / (by - yTop)))).toFixed(2);
+      svg += `<path class="s tw cl" pathLength="1" style="--t:${Tc.toFixed(2)}s;--d:${t0.toFixed(2)}s" d="${d}"/>`;
+      for (let y = y0 - 14 - R() * 16; y > yTop + 12; y -= 26 + R() * 20) {
+        const a = L ? (R() < .5 ? -58 : -128) : (R() < .5 ? -122 : -52);
+        svg += `<g transform="translate(${X(y).toFixed(1)} ${y.toFixed(1)}) rotate(${a}) scale(${(sc * .78).toFixed(3)})"><path class="lf" style="--d:${when(y)}s" d="${leafPath}"/></g>`;
+      }
+      // tendrils into the blank spaces it passes
+      const cands = sp.gaps.map((g) => ({ y: g.y, g: g.g, len: colW * (.14 + R() * .3) }))
+        .concat(L ? [] : sp.ends.map((n) => ({ y: n.y, g: 14, len: Math.min(n.free, colW * (.2 + R() * .35)) })))
+        .filter((c) => c.y > yTop + 8 && c.y < Math.min(by - 30, band) && c.len > 22);
+      const picked = []; cands.sort(() => R() - .5).forEach((c) => { if (picked.length < 1 + Math.floor(R() * 3) && picked.every((p) => Math.abs(p.y - c.y) > 46)) picked.push(c); });
+      picked.forEach((c) => {
+        const xs = X(c.y), x1 = L ? PADX + c.len : PW - PADX - c.len, a = Math.max(1, Math.min(3, c.g / 2 - 3)), n = Math.max(6, Math.round(Math.abs(x1 - xs) / 5));
+        let td = `M${xs.toFixed(1)} ${c.y.toFixed(1)}`;
+        for (let q = 1; q <= n; q++) { const t = q / n; td += `L${(xs + (x1 - xs) * t).toFixed(1)} ${(c.y + a * Math.sin(t * Math.PI * (2 + Math.abs(x1 - xs) / 60)) * Math.min(1, t * 3)).toFixed(1)}`; }
+        const dl = when(c.y);
+        svg += `<path class="s tw tn" pathLength="1" style="--t:${(2.2 + c.len / 110).toFixed(2)}s;--d:${dl}s" d="${td}"/>`;
+        svg += `<g transform="translate(${x1.toFixed(1)} ${c.y.toFixed(1)}) rotate(${L ? -18 : 198}) scale(${(sc * .55).toFixed(3)})"><path class="lf" style="--d:${(+dl + 2 + c.len / 110).toFixed(2)}s" d="${leafPath}"/></g>`;
+      });
+    });
+    return svg;
+  }
   function branch(e, i) {
     if (!e || e.dataset.br) return; e.dataset.br = '1';
     const R = rng(i * 7919 + 101), fs = parseFloat(getComputedStyle(doc).getPropertyValue('--fs')) || 18;
@@ -356,6 +419,7 @@
       svg += `<path class="s tail" pathLength="1" d="M${xw.toFixed(1)} ${yS.toFixed(1)}C${(xw + 6).toFixed(1)} ${(yS + 2).toFixed(1)} ${(PW - 4).toFixed(1)} ${(yS - 1).toFixed(1)} ${(PW + 2).toFixed(1)} ${yS.toFixed(1)}"/>`;
       svg += `<g class="bud" style="--d:${(T + .3).toFixed(2)}s" transform="translate(${xw.toFixed(1)} ${yS.toFixed(1)}) scale(${sc})"><g><path class="lf" d="${leafPath}" transform="rotate(-40)"/><path class="lf" d="${leafPath}" transform="rotate(40)"/><circle r="2.6"/></g></g>`;
     }
+    if (pages[i].type.startsWith('text')) svg = climbers(e, i, R, sc, at, yAt) + svg;
     const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     v.setAttribute('class', 'kb-branch'); v.setAttribute('viewBox', `0 0 ${PW} ${PH}`); v.innerHTML = svg;
     e.appendChild(v);

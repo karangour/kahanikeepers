@@ -397,6 +397,10 @@ body { margin: 0; font-family: var(--serif); color: var(--ink); -webkit-tap-high
 .kb-branch .s { stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
 .kb-spread .kb-branch .s { stroke-width: 2.4; }
 .kb-branch .tw { stroke-width: 1.1; }
+.kb-branch .cl { stroke-width: 1.5; }
+.kb-spread .kb-branch .cl { stroke-width: 1.8; }
+.kb-branch .tn { stroke-width: 1; }
+.kb-branch .cl { transition-timing-function: cubic-bezier(.3,.2,.5,1) !important; }
 .kb-branch .main { transition: stroke-dashoffset var(--t) cubic-bezier(.22,.5,.4,1) calc(var(--bd, 0s) + .3s); }
 .kb-branch .tw { transition: stroke-dashoffset var(--t) ease-out calc(var(--bd, 0s) + var(--d)); }
 .kb-page.in .kb-branch .main, .kb-page.in .kb-branch .tw { stroke-dashoffset: 0; }
