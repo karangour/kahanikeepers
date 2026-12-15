@@ -530,10 +530,24 @@
     const c = D.cards[id];
     if (c.kind === 'folded') {
       const ov = overlay('kb-cardview', `<div class="kb-a5"><div class="inside">${c.paras.map((p, i) => `<p style="--i:${i}">${p}</p>`).join('')}<div class="orn" style="--i:${c.paras.length}">${A.orn}</div></div>
-        <div class="cover"><div class="f">${trefoil}<h3>${c.title}</h3></div><div class="b"></div></div></div>`);
+        <div class="cover"><div class="f">${trefoil}<h3>${c.title}</h3></div><div class="b"><div class="bo">${A.orn}</div></div></div></div>`);
       const card = $('.kb-a5', ov); $('.cover', ov).onclick = () => card.classList.add('open');
+      // opened, the cover stays as the left page and the card slides right to make room for it;
+      // where the two pages can't fit side by side, the card shrinks a little and the cover shows at the edge
+      const place = () => {
+        const W = innerWidth, w = card.offsetWidth;
+        let sc, tx;
+        if (2 * w + 32 <= W) { sc = 1; tx = w / 2; }
+        else {
+          sc = Math.min(1, Math.max(.78, (W - 24) / (2 * w)));
+          const left = Math.min(W / 2, W - 12 - w * sc);   // where the text page's left edge should sit
+          tx = left - (W / 2 - w * sc / 2);
+        }
+        card.style.setProperty('--ox', tx.toFixed(1) + 'px'); card.style.setProperty('--os', sc.toFixed(3));
+      };
+      place(); addEventListener('resize', place);
       const t = later(() => card.classList.add('open'), 1400);
-      ov.before = () => { clearTimeout(t); card.classList.add('shut'); if (!card.classList.contains('open')) return 0; card.classList.remove('open'); return 1500; };
+      ov.before = () => { clearTimeout(t); removeEventListener('resize', place); card.classList.add('shut'); if (!card.classList.contains('open')) return 0; card.classList.remove('open'); return 1500; };
       ov.fade = 500;
     } else if (c.kind === 'pullout') {
       const sides = c.sides.length === 1
