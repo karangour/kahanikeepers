@@ -26,7 +26,10 @@ body { margin: 0; font-family: var(--serif); color: var(--ink); -webkit-tap-high
 .kb-seg { position: absolute; top: 0; height: var(--ph); transform-origin: 0 50%; transform-style: preserve-3d; }
 .kb-sf, .kb-sb { position: absolute; top: 0; bottom: 0; left: 0; right: -.7px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .kb-sb { left: -.7px; right: 0; transform: rotateY(180deg); }
-.kb-shf, .kb-shb { position: absolute; inset: 0; pointer-events: none; }
+.kb-sh { position: absolute; inset: 0; pointer-events: none; opacity: 0; will-change: opacity; }
+.kb-sf > .kb-sh.a, .kb-sb > .kb-sh.b { background: linear-gradient(90deg, rgb(40,30,15), rgba(40,30,15,0)); }
+.kb-sf > .kb-sh.b, .kb-sb > .kb-sh.a { background: linear-gradient(270deg, rgb(40,30,15), rgba(40,30,15,0)); }
+.kb-seg { will-change: transform; }
 .kb-clone { contain: layout paint style; }
 .kb-seg:first-child > .kb-sf { box-shadow: inset 10px 0 14px -10px rgba(0,0,0,.18); }
 .kb-page.kb-clone { inset: auto; top: 0; width: var(--pw); height: var(--ph); }
@@ -392,31 +395,19 @@ body { margin: 0; font-family: var(--serif); color: var(--ink); -webkit-tap-high
 .kb-chap .band::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 40%, rgba(255,246,222,.5) 50%, transparent 60%) 0 0 / 300% 100% no-repeat; background-position: 150% 0; }
 .kb-page.in .kb-chap .band::after { animation: kb-sheen 14s ease-in-out 3.5s infinite; }
 @keyframes kb-sheen { 0% { background-position: 150% 0; } 30%, 100% { background-position: -50% 0; } }
-/* the branch along the foot of the pages */
-.kb-branch { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; z-index: 2; }
-.kb-branch .s { stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-.kb-spread .kb-branch .s { stroke-width: 2.4; }
-.kb-branch .tw { stroke-width: 1.1; }
-.kb-branch .cl { stroke-width: 1.5; }
-.kb-spread .kb-branch .cl { stroke-width: 1.8; }
-.kb-branch .tn { stroke-width: 1; }
-.kb-branch .cl { transition-timing-function: cubic-bezier(.3,.2,.5,1) !important; }
-.kb-branch .main { transition: stroke-dashoffset var(--t) cubic-bezier(.22,.5,.4,1) calc(var(--bd, 0s) + .3s); }
-.kb-branch .tw { transition: stroke-dashoffset var(--t) ease-out calc(var(--bd, 0s) + var(--d)); }
-.kb-page.in .kb-branch .main, .kb-page.in .kb-branch .tw { stroke-dashoffset: 0; }
-.kb-branch .lf, .kb-branch circle { fill: var(--gold); stroke: none; }
-.kb-branch g > .lf { transform-box: view-box; transform-origin: 0 0; transform: scale(0); transition: transform 1.4s cubic-bezier(.3,.6,.3,1.15) calc(var(--bd, 0s) + var(--d)); }
-.kb-page.in .kb-branch g > .lf { transform: scale(1); }
-.kb-branch .bud > g { transform-box: view-box; transform-origin: 0 0; transform: scale(0); opacity: 0; transition: transform 1.2s cubic-bezier(.3,.6,.3,1.3) calc(var(--bd, 0s) + var(--d)), opacity .6s calc(var(--bd, 0s) + var(--d)); }
-.kb-branch .bud .lf { transform-box: view-box; }
-.kb-page.in .kb-branch .bud > g { transform: scale(1); opacity: 1; animation: kb-bud 3.2s ease-in-out calc(var(--bd, 0s) + var(--d) + 1.2s) infinite; }
-@keyframes kb-bud { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
-.kb-page.go .kb-branch .bud { display: none; }
-.kb-branch .tail { stroke-dashoffset: 1; }
-.kb-clone.go .kb-branch .tail { animation: kb-tail .7s ease-out forwards !important; }
-@keyframes kb-tail { to { stroke-dashoffset: 0; } }
-.kb-page.cover .kb-branch .s, .kb-page.cover .kb-branch .lf, .kb-page.cover .kb-branch circle { stroke: var(--tan); }
-.kb-page.cover .kb-branch .lf, .kb-page.cover .kb-branch circle { fill: var(--tan); stroke: none; }
+/* small things keep moving, slowly, while the page is read */
+.kb-page.in .kb-chap .band path { transform-box: fill-box; transform-origin: 50% 50%; animation: kb-lace 8s ease-in-out infinite; animation-delay: calc(3.2s + var(--lx) * 4s); }
+@keyframes kb-lace { 0%, 100% { transform: none; } 50% { transform: translateY(var(--ly)) scale(var(--ls)) rotate(var(--lr)); } }
+.kb-orn .ln, .kb-orn .pt, .tre .pt { transform-box: fill-box; }
+.kb-orn .ln.l { transform-origin: 100% 50%; } .kb-orn .ln.r { transform-origin: 0 50%; }
+.kb-page.in .kb-orn .ln { animation: kb-reach 9s ease-in-out 2.4s infinite; }
+@keyframes kb-reach { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.72); } }
+.kb-orn .pt, .tre .pt { transform-origin: 50% 100%; }
+.kb-page.in .kb-orn .pt, .kb-page.in .kb-title .tre .pt, .kb-page.in .kb-toc-h .tre .pt, .kb-page.heir.in .tre .pt { animation: kb-petal 9s ease-in-out 2.4s infinite; }
+.kb-page.in .pt:nth-child(2) { animation-delay: 2.9s; } .kb-page.in .pt:nth-child(3) { animation-delay: 3.4s; } .kb-page.in .pt:nth-child(4) { animation-delay: 3.9s; } .kb-page.in .pt:nth-child(5) { animation-delay: 4.4s; }
+@keyframes kb-petal { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.1) rotate(2deg); } }
+.kb-fill .tile svg { transform-origin: 50% 50%; }
+.kb-page.in .kb-fill .tile svg { animation: kb-breathe 12s ease-in-out 3s infinite; }
 /* centred pages and resting ornaments */
 .kb-page.center .kb-pc { display: flex; flex-direction: column; justify-content: center; }
 .kb-page.center .kb-pc > .kb-orn { margin: 1.4em 0; }
@@ -430,9 +421,9 @@ body { margin: 0; font-family: var(--serif); color: var(--ink); -webkit-tap-high
 @media (prefers-reduced-motion: reduce) {
   .kb-page .an, .kb-a5 .cover, .kb-a5 .inside > *, .kb-pull .card, .kb-pull .flip, .kb-pull .side p, .kb-acc .pn { transition: none !important; }
   .kb-page:not(.in) .an { opacity: 1 !important; transform: none !important; clip-path: none !important; }
-  .kb-page.in .kb-hex .frame, .kb-page.in .kb-cover-frame svg, .kb-scrollhint i, .kb-page.in .kb-branch .bud > g, .kb-page.in .kb-fill .tile svg, .kb-page.in .kb-mini *, .kb-page.in .kb-ophex .flip, .kb-page.in .kb-tree .nm, .kb-page.in .kb-chap .band::after, .kb-page.album.in, .kb-page.toc.in::before { animation: none !important; }
-  .kb-hex .frame, .kb-cover-frame, .kb-tree img, .kb-cover-box .an-comma, .kb-branch .s, .kb-branch g > .lf, .kb-branch .bud > g, .kb-hex .hq { transition: none !important; }
-  .kb-page .kb-hex .frame, .kb-page .kb-cover-frame { --sweep: 360deg; } .kb-page .kb-tree img { --r: 270%; } .kb-page .kb-cover-box .an-comma { --r: 180%; } .kb-page .kb-branch .main, .kb-page .kb-branch .tw { stroke-dashoffset: 0; } .kb-page .kb-branch g > .lf, .kb-page .kb-branch .bud > g { transform: none; opacity: 1; } .kb-page .kb-hex .hq { opacity: 1; }
+  .kb-page.in .kb-hex .frame, .kb-page.in .kb-cover-frame svg, .kb-scrollhint i, .kb-page.in .kb-fill .tile svg, .kb-page.in .kb-mini *, .kb-page.in .kb-ophex .flip, .kb-page.in .kb-tree .nm, .kb-page.in .kb-chap .band::after, .kb-page.in .kb-chap .band path, .kb-page.in .kb-orn .ln, .kb-page.in .pt, .kb-page.album.in, .kb-page.toc.in::before { animation: none !important; }
+  .kb-hex .frame, .kb-cover-frame, .kb-tree img, .kb-cover-box .an-comma, .kb-hex .hq { transition: none !important; }
+  .kb-page .kb-hex .frame, .kb-page .kb-cover-frame { --sweep: 360deg; } .kb-page .kb-tree img { --r: 270%; } .kb-page .kb-cover-box .an-comma { --r: 180%; } .kb-page .kb-hex .hq { opacity: 1; }
 }
 
 /* loading */
