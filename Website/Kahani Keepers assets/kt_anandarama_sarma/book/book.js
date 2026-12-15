@@ -12,16 +12,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const make = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const TRE = A.orn.replace('<svg', '<svg class="tre"').replace(/<path[^>]*d="M24[^"]*"\/>/g, '');
-  // the chapter band's lace and the section ornament are given handles for their slow motion
-  A.band = A.band.replace(/<path([^>]*)d="M(-?[\d.]+)[ ,](-?[\d.]+)([^"]*)"/g, (m, pre, x, y, rest) => {
-    const nums = (x + ' ' + y + rest).match(/-?[\d.]+/g).map(Number), xs = nums.filter((v, k) => !(k % 2)), ys = nums.filter((v, k) => k % 2);
-    const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const sg = Math.abs(cy - 31.5) < 50 ? Math.sign(cy - 31.5) : 0;    // the lace is mirrored about y = 31.5
-    const big = size > 100;
-    const a = big ? 1.06 : Math.min(1.3, 1 + 9 / Math.max(8, size)), r = big ? 0 : sg * Math.min(9, 200 / Math.max(8, size));
-    return `<path style="--lx:${Math.max(0, Math.min(1, cx / 595.5)).toFixed(3)};--ls:${a.toFixed(3)};--lr:${r.toFixed(1)}deg;--ly:${big ? sg * 2.5 : 0}px"${pre}d="M${x} ${y}${rest}"`;
-  });
+  // the section ornament's parts get handles for their slow motion
   A.orn = A.orn.replace(/<path fill="none"([^>]*)d="M277/, '<path class="ln l" fill="none"$1d="M277').replace(/<path fill="none"([^>]*)d="M332/, '<path class="ln r" fill="none"$1d="M332')
     .replace(/<path fill="#b08c3c"/g, '<path class="pt" fill="#b08c3c"');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,16 +26,20 @@
 
   // ---------------------------------------------------------------- layout sizes
   let mode = 'single', W = 0, H = 0;
+  // Phones read the book sideways, as an open two-page spread like on a computer. Held upright,
+  // a phone shows only a note asking for it to be turned. (?phone=1 tries this on a computer.)
+  const phone = /[?&]phone=1/.test(location.search) || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
   function sizes() {
     W = doc.clientWidth; H = $('#kb-vh').getBoundingClientRect().height || innerHeight;
-    const wide = W >= 900 && W / H > 1.15;
+    doc.classList.toggle('kb-phone', phone); doc.classList.toggle('kb-portrait', phone && H > W);
+    const wide = phone || (W >= 900 && W / H > 1.15);
     mode = wide ? 'spread' : 'single';
     let pw, ph, fs, padx, padt, padb;
     if (wide) {
-      const m = Math.max(24, H * .045);
+      const m = phone ? 6 : Math.max(24, H * .045);
       ph = H - 2 * m; pw = ph * .7072;
       if (pw * 2 > W - 2 * m) { pw = (W - 2 * m) / 2; ph = pw / .7072; }
-      fs = Math.min(20, Math.max(14.5, pw * .0305)); padx = pw * .1; padt = pw * .11; padb = pw * .1;
+      fs = Math.min(20, Math.max(phone ? 11.5 : 14.5, pw * .0305)); padx = pw * (phone ? .085 : .1); padt = pw * .11; padb = pw * .1;
     } else if (W < 600) {
       pw = W; ph = H; fs = Math.min(20, Math.max(16.5, pw * .047)); padx = Math.max(20, pw * .065); padt = 58; padb = 56;
     } else {
@@ -81,7 +76,9 @@
   const boxHTML = (b, paras, cont, last) => `<div class="kb-box an an-unfold${cont ? ' cont' : ''}">${b.title && !cont ? `<h3>${b.title}</h3>` : ''}${paras.map((p) => `<p>${p}</p>`).join('')}${last ? `<div class="orn">${A.orn}</div>` : ''}</div>`;
   const verseHTML = (lines, cont) => `<div class="kb-verse${cont ? ' cont' : ''}">${lines.map((l) => `<span>${l}</span>`).join('')}</div>`;
   const hexHTML = (b, fs) => `<div class="kb-hex${b.title ? ' list' : ''} an an-hex" style="--hfs:${fs}em"><div class="frame">${A.hex}</div><div class="hq">${b.title ? `<h4>${b.title}</h4>` : ''}${b.lines.map((l) => `<span>${l}</span>`).join('')}</div></div>`;
-  const chapHTML = (b) => `<div class="kb-chap" id="ch${b.n}"><div class="band an an-wipe2">${A.band}</div><p class="cw an an-fade d1">Chapter <b class="an an-wipe d2">${b.word}</b></p><h2 class="an an-up d3">${b.title}</h2></div>`;
+  // the chapter lace loops sideways: the band, its mirror image, the band again, so every join meets itself
+  const BANDF = A.band.replace('<svg', '<svg class="fl"');
+  const chapHTML = (b) => `<div class="kb-chap" id="ch${b.n}"><div class="band an an-wipe2"><div class="lane">${A.band}${BANDF}${A.band}</div></div><p class="cw an an-fade d1">Chapter <b class="an an-wipe d2">${b.word}</b></p><h2 class="an an-up d3">${b.title}</h2></div>`;
   const titleHTML = (t) => `<div class="kb-title"><span class="an an-fade">${trefoil}</span><h2 class="an an-up d1">${t}</h2></div>`;
   const figHTML = (p, maxH, maxW, inline) => {
     const ar = p.w / p.h; const w = Math.min(maxW, maxH * ar), h = w / ar;
@@ -310,7 +307,7 @@
   // ---------------------------------------------------------------- stage: the book and its turning leaf
   // The page being turned is drawn as a strip of narrow hinged slices, each bending a little more
   // than the last, so the paper curls as it lifts and lies flat again as it lands.
-  let stage, book, slotL, slotR, shL, shR, leaf, bar, steps = 0, step = 0, segs = [], fNow = 0, raf = 0, busy = false, queued = 0, turnDir = 0, curLeaf = 0, motion = null;
+  let stage, book, slotL, slotR, shL, shR, leaf, bar, home, steps = 0, step = 0, segs = [], fNow = 0, raf = 0, busy = false, queued = 0, turnDir = 0, curLeaf = 0, motion = null;
   let PW = 390, PH = 700, PADX = 26, PADT = 56, PADB = 46;
   function build() {
     stage = make('div', ''); stage.id = 'kb-stage';
@@ -321,7 +318,10 @@
     bar = make('div', 'kb-bar', '<i></i>');
     holder = make('div', 'kb-measure');
     const btn = make('button', 'kb-menu-btn', '<span></span>'); btn.setAttribute('aria-label', 'Contents'); btn.onclick = openMenu;
-    document.body.append(stage, bar, btn, holder);
+    home = make('button', 'kb-home-btn hide', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.5v9M12.5 3.5L7 8l5.5 4.5"/></svg>');
+    home.setAttribute('aria-label', 'Back to the start'); home.title = 'Back to the start'; home.onclick = () => jump(0);
+    const rot = make('div', 'kb-rotate', '<i aria-hidden="true"></i><p>Please turn your phone sideways</p><small>The book opens out like a real one, two pages side by side.</small>');
+    document.body.append(stage, bar, home, btn, holder, rot);
   }
   const fill = (slot, e) => { if (slot.firstChild !== e || slot.childElementCount !== (e ? 1 : 0)) slot.replaceChildren(...(e ? [e] : [])); };
   const live = (i) => pageEl(i);
@@ -436,6 +436,7 @@
     requestAnimationFrame(() => vis.forEach((i) => reveal(cache.get(i))));
     pre = null; clearTimeout(settle.t); settle.t = setTimeout(prebuild, 700);
     bar.firstChild.style.width = (100 * step / Math.max(1, steps - 1)).toFixed(2) + '%';
+    home.classList.toggle('hide', step === 0);
     const cur = pages[Math.min(pages.length - 1, Math.max(0, mode === 'spread' ? 2 * step : step))];
     if (cur && cur.print) { const tag = '#page=' + cur.print; if (location.hash !== tag) history.replaceState(null, '', tag); }
     else if (step === 0 && location.hash) history.replaceState(null, '', location.pathname);
@@ -486,7 +487,7 @@
     if (dir > 0) { setupTurn(step, 1); setF(0); animate(1, dur); }
     else { setupTurn(step - 1, -1); setF(1); animate(0, dur); }
   }
-  const jump = (s) => { if (busy) { stopAnims(); busy = false; queued = 0; } settle(s); if (!reduce) book.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' }); };
+  const jump = (s) => { if (!pages.length) return; if (busy) { stopAnims(); busy = false; queued = 0; } settle(s); if (!reduce) book.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' }); };
   const stepOf = (pageIndex) => mode === 'spread' ? Math.floor((pageIndex + 1) / 2) : pageIndex;
   const pageForPrint = (n) => { let best = 0; pages.forEach((p, i) => { if (p.print && p.print <= n && (p.print > (pages[best].print || 0) || (p.chapterStart && p.print === n))) best = i; }); const ch = pages.findIndex((p) => p.print === n && p.chapterStart); return ch >= 0 ? ch : best; };
   const goPrint = (n) => jump(stepOf(pageForPrint(n)));
@@ -649,7 +650,10 @@
   // ---------------------------------------------------------------- start / resize
   let sizeKey = '';
   function relayout(keepPrint) {
-    const k = sizes(); if (k === sizeKey && pages.length) return; sizeKey = k;
+    const k = sizes();
+    if (doc.classList.contains('kb-portrait')) { if (keepPrint) relayout.pending = keepPrint; return; }   // laid out once turned sideways
+    if (!keepPrint && relayout.pending) { keepPrint = relayout.pending; relayout.pending = 0; }
+    if (k === sizeKey && pages.length) return; sizeKey = k;
     const cs = getComputedStyle(doc), num = (v) => parseFloat(cs.getPropertyValue(v));
     PW = num('--pw'); PH = num('--ph'); PADX = num('--padx'); PADT = num('--padt'); PADB = num('--padb');
     const curPage = pages.length ? pages[Math.min(pages.length - 1, mode === 'spread' ? Math.max(0, 2 * step) : step)] : null;
