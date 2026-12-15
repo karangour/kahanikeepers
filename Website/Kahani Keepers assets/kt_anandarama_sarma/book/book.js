@@ -310,7 +310,7 @@
   // ---------------------------------------------------------------- stage: the book and its turning leaf
   // The page being turned is drawn as a strip of narrow hinged slices, each bending a little more
   // than the last, so the paper curls as it lifts and lies flat again as it lands.
-  let stage, book, slotL, slotR, shL, shR, leaf, bar, steps = 0, step = 0, segs = [], fNow = 0, raf = 0, busy = false, queued = 0, turnDir = 0;
+  let stage, book, slotL, slotR, shL, shR, leaf, bar, steps = 0, step = 0, segs = [], fNow = 0, raf = 0, busy = false, queued = 0, turnDir = 0, curLeaf = 0, motion = null;
   let PW = 390, PH = 700, PADX = 26, PADT = 56, PADB = 46;
   function build() {
     stage = make('div', ''); stage.id = 'kb-stage';
@@ -343,18 +343,35 @@
   // restyle the page text underneath, and the turn stays smooth.
   let pre = null;
   function buildLeaf(front, back, into) {
-    const n = mode === 'spread' ? 7 : 6, w = PW / n, out = [];
+    const n = mode === 'spread' ? 7 : 6, w = PW / n, out = [], fcs = [], bcs = [];
     let parent = into;
     for (let k = 0; k < n; k++) {
       const seg = make('div', 'kb-seg'); seg.style.width = w + 'px'; seg.style.left = k ? w + 'px' : '0';
       const f = make('div', 'kb-sf'), b = make('div', 'kb-sb');
-      const fc = clonePage(front, k * w); fc.classList.add('go'); f.appendChild(fc);
-      b.appendChild(clonePage(back, (n - k - 1) * w)); if (mode !== 'spread') b.firstChild.classList.add('blank');
+      const fc = clonePage(front, k * w); fc.classList.add('go'); f.appendChild(fc); fcs.push(fc);
+      const bc = clonePage(back, (n - k - 1) * w); b.appendChild(bc); bcs.push(bc); if (mode !== 'spread') bc.classList.add('blank');
       const fa = make('i', 'kb-sh a'), fb = make('i', 'kb-sh b'), ba = make('i', 'kb-sh a'), bb = make('i', 'kb-sh b');
       f.append(fa, fb); b.append(ba, bb);
       seg.append(f, b); parent.appendChild(seg); parent = seg; out.push({ seg, fa, fb, ba, bb });
     }
+    out.src = [[front, fcs], [back, bcs]];
     return out;
+  }
+  // Things that move on a page (a spinning frame, breathing lace, a card mid-fold) are copied onto
+  // the turning leaf exactly as they are at that moment, so nothing jumps as the page lifts.
+  const KF = ['offset', 'easing', 'composite', 'computedOffset'];
+  function freeze(src, clones) {
+    if (!src || !clones.length || !src.getAnimations) return;
+    const list = src.getAnimations({ subtree: true }).filter((a) => a.effect && a.effect.target && !a.effect.pseudoElement);
+    if (!list.length) return;
+    const all = [src, ...src.querySelectorAll('*')], idx = new Map(all.map((e, k) => [e, k]));
+    const lists = clones.map((c) => [c, ...c.querySelectorAll('*')]);
+    list.forEach((a) => {
+      const el = a.effect.target, k = idx.get(el); if (k == null) return;
+      const cs = getComputedStyle(el), props = new Set();
+      a.effect.getKeyframes().forEach((f) => Object.keys(f).forEach((q) => { if (!KF.includes(q)) props.add(q.startsWith('--') ? q : q.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())); }));
+      props.forEach((q) => { const v = cs.getPropertyValue(q); if (v) lists.forEach((l) => l[k] && l[k].style.setProperty(q, v, 'important')); });
+    });
   }
   const leafPages = (l) => mode === 'spread' ? [2 * l, 2 * l + 1] : [l, -1];
   function prebuild() {                    // quietly prepare the next forward turn while the reader reads
@@ -364,11 +381,12 @@
     if (mode === 'spread') live(2 * step + 2); else live(step + 1);   // and the page that lies underneath
   }
   function setupTurn(l, dir) {             // the leaf turns from step l to step l + 1
-    turnDir = dir;
+    turnDir = dir; curLeaf = l; motion = null;
     const [a, b] = leafPages(l);
     if (pre && pre.l === l && dir > 0) { leaf.replaceChildren(...pre.box.childNodes); segs = pre.segs; }
     else { leaf.replaceChildren(); segs = buildLeaf(live(a), b >= 0 ? live(b) : null, leaf); }
     pre = null;
+    segs.src.forEach(([src, cl]) => freeze(src, cl));
     if (mode === 'spread') { fill(slotL, live(2 * l - 1)); fill(slotR, live(2 * l + 2)); }
     else { fill(slotL, null); fill(slotR, live(l + 1)); }
     leaf.style.display = '';
@@ -406,7 +424,7 @@
   let anims = [];
   const stopAnims = () => { anims.forEach((a) => a.cancel()); anims = []; };
   function settle(s) {
-    cancelAnimationFrame(raf); stopAnims();
+    cancelAnimationFrame(raf); stopAnims(); motion = null;
     step = Math.max(0, Math.min(steps - 1, s));
     segs = []; leaf.replaceChildren(); leaf.style.display = 'none';
     const vis = visible(step);
@@ -422,13 +440,13 @@
     if (cur && cur.print) { const tag = '#page=' + cur.print; if (location.hash !== tag) history.replaceState(null, '', tag); }
     else if (step === 0 && location.hash) history.replaceState(null, '', location.pathname);
   }
-  const DUR = () => mode === 'spread' ? 1600 : 1400;
+  const DUR = () => mode === 'spread' ? 1450 : 1250;
   const ease = bez(.3, .12, .2, 1);   // moves at once, then settles gently
   // The turn itself is handed to the browser as keyframes, so it plays on the compositor and stays
   // smooth even while the page underneath is busy.
-  function animate(to, dur, done) {
+  function animate(to, dur) {
     stopAnims();
-    const from = fNow, d = Math.max(420, dur * Math.pow(Math.abs(to - from), .75)), N = 40, P = [];
+    const from = fNow, d = Math.max(380, dur * Math.pow(Math.abs(to - from), .75)), N = 40, P = [];
     for (let j = 0; j <= N; j++) P.push(pose(from + (to - from) * ease(j / N)));
     const opt = { duration: d, easing: 'linear', fill: 'forwards' };
     const run = (el, frames) => anims.push(el.animate(frames, opt));
@@ -438,18 +456,35 @@
       run(g.ba, P.map((p) => ({ opacity: fx(p.eb[k]) }))); run(g.bb, P.map((p) => ({ opacity: fx(p.eb[k + 1]) })));
     });
     run(shR, P.map((p) => ({ opacity: fx(p.r) }))); run(shL, P.map((p) => ({ opacity: fx(p.l) })));
-    fNow = to;
-    const mine = anims[0]; mine.onfinish = () => { if (anims[0] === mine) done(); };
+    fNow = to; motion = { from, to, d };
+    const mine = anims[0]; mine.onfinish = () => { if (anims[0] === mine) finish(to >= 1 ? curLeaf + 1 : curLeaf); };
   }
-  function finish(s) { settle(s); busy = false; if (queued) { const d = Math.sign(queued); queued -= d; turn(d); } }
-  function turn(dir) {
+  const fAt = () => {                     // where the leaf is right now, part way through a turn
+    if (!motion || !anims[0]) return fNow;
+    const k = Math.min(1, (anims[0].currentTime || 0) / motion.d);
+    return motion.from + (motion.to - motion.from) * ease(k);
+  };
+  function finish(s) {
+    settle(s); busy = false; motion = null;
+    if (queued) { const d = Math.sign(queued); queued -= d; turn(d, true); }
+  }
+  function turn(dir, quick) {
     if (doc.classList.contains('kb-locked')) return;
-    if (busy) { queued = Math.sign(queued) === -dir ? dir : Math.max(-3, Math.min(3, queued + dir)); return; }
+    if (busy) {
+      const want = dir > 0 ? 1 : 0;
+      if (motion && motion.to !== want) {   // changed your mind: the page swings back from where it is
+        const f = fAt(); stopAnims(); setF(f); queued = 0;
+        animate(want, DUR() * .8); return;
+      }
+      if (motion) queued = Math.max(-3, Math.min(3, queued + dir));
+      return;
+    }
     const target = step + dir; if (target < 0 || target > steps - 1) return;
     if (reduce) { settle(target); return; }
     busy = true;
-    if (dir > 0) { setupTurn(step, 1); setF(0); animate(1, DUR(), () => finish(target)); }
-    else { setupTurn(step - 1, -1); setF(1); animate(0, DUR(), () => finish(target)); }
+    const dur = DUR() * (quick ? .7 : 1);
+    if (dir > 0) { setupTurn(step, 1); setF(0); animate(1, dur); }
+    else { setupTurn(step - 1, -1); setF(1); animate(0, dur); }
   }
   const jump = (s) => { if (busy) { stopAnims(); busy = false; queued = 0; } settle(s); if (!reduce) book.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' }); };
   const stepOf = (pageIndex) => mode === 'spread' ? Math.floor((pageIndex + 1) / 2) : pageIndex;
@@ -457,10 +492,21 @@
   const goPrint = (n) => jump(stepOf(pageForPrint(n)));
 
   // ---------------------------------------------------------------- overlays
+  // Closing plays the opening backwards: ov.before() undoes the card's own movement first (and says
+  // how long that takes), then the card settles back and the dark veil lifts (after ov.fade ms).
   function overlay(cls, html, onClose) {
     const ov = make('div', 'kb-ov ' + cls, html);
     const x = make('button', 'x', '×'); x.setAttribute('aria-label', 'Close'); ov.appendChild(x);
-    const close = () => { ov.classList.remove('on'); doc.classList.remove('kb-locked'); setTimeout(() => ov.remove(), 700); document.removeEventListener('keydown', esc2); onClose && onClose(); };
+    let closing = false;
+    const close = () => {
+      if (closing) return; closing = true;
+      document.removeEventListener('keydown', esc2);
+      const wait = reduce ? 0 : (ov.before ? ov.before() : 0), fade = reduce ? 0 : (ov.fade || 0);
+      setTimeout(() => {
+        ov.style.setProperty('--fd', fade + 'ms'); ov.classList.add('closing'); ov.classList.remove('on');
+        setTimeout(() => { ov.remove(); doc.classList.remove('kb-locked'); onClose && onClose(); }, fade + 750);
+      }, wait);
+    };
     const esc2 = (e) => { if (e.key === 'Escape') close(); };
     x.onclick = close; ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
     document.addEventListener('keydown', esc2);
@@ -486,18 +532,23 @@
       const ov = overlay('kb-cardview', `<div class="kb-a5"><div class="inside">${c.paras.map((p, i) => `<p style="--i:${i}">${p}</p>`).join('')}<div class="orn" style="--i:${c.paras.length}">${A.orn}</div></div>
         <div class="cover"><div class="f">${trefoil}<h3>${c.title}</h3></div><div class="b"></div></div></div>`);
       const card = $('.kb-a5', ov); $('.cover', ov).onclick = () => card.classList.add('open');
-      later(() => card.classList.add('open'), 1400);
+      const t = later(() => card.classList.add('open'), 1400);
+      ov.before = () => { clearTimeout(t); card.classList.add('shut'); if (!card.classList.contains('open')) return 0; card.classList.remove('open'); return 1500; };
+      ov.fade = 500;
     } else if (c.kind === 'pullout') {
       const sides = c.sides.length === 1
         ? [`<div class="side a title"><div class="corners">${A.corners}</div>${trefoil}<h3>${c.title}</h3></div>`, `<div class="side b"><div class="mid">${c.sides[0].map((p, i) => `<p style="--i:${i}">${p}</p>`).join('')}</div></div>`]
         : [`<div class="side a"><div class="mid">${c.sides[0].map((p, i) => `<p style="--i:${i}">${p}</p>`).join('')}</div><span class="turn">Turn over ›</span></div>`, `<div class="side b"><div class="mid">${c.sides[1].map((p, i) => `<p style="--i:${i}">${p}</p>`).join('')}</div></div>`];
       const ov = overlay('kb-cardview', `<div class="kb-pull"><div class="card"><div class="flip">${sides.join('')}</div></div><div class="pocket"></div></div>`);
       const card = $('.card', ov); card.onclick = () => card.classList.toggle('turned');
-      if (c.sides.length === 1) later(() => { if (ov.isConnected) card.classList.add('turned'); }, 3600);
+      const t = c.sides.length === 1 ? later(() => { if (ov.isConnected) card.classList.add('turned'); }, 3600) : 0;
+      ov.before = () => { clearTimeout(t); card.classList.add('shut'); if (!card.classList.contains('turned')) return 0; card.classList.remove('turned'); return 1150; };
+      ov.fade = 1500;
     } else if (c.kind === 'accordion') {
       const ps = accPanels(c).map((h, i) => `<div class="pn${c.style === 'timeline' && i ? ' tl' : ''}" style="--i:${i}">${h}</div>`);
-      const ov = overlay('kb-cardview', `<div class="kb-acc">${ps.join('')}</div>`);
+      const ov = overlay('kb-cardview', `<div class="kb-acc" style="--n:${ps.length}">${ps.join('')}</div>`);
       fitAccordion($('.kb-acc', ov));
+      ov.fade = 700 + (ps.length - 1) * 260;
     }
   }
   function fitAccordion(acc) {             // phones: panels fold out downwards instead of sideways
@@ -532,7 +583,7 @@
       if (fresh) { acc = 0; armed = true; }
       if (!armed) return;
       acc += d;
-      if (Math.abs(acc) >= 18) { armed = false; lastTurn = now; turn(sg); }
+      if (Math.abs(acc) >= 8) { armed = false; lastTurn = now; turn(sg); }
     }, { passive: false });
     // touch: the page follows the finger, then finishes (or falls back) slowly
     // A phone keeps sending a finger's moves to the element it first touched, even after that page
@@ -562,7 +613,7 @@
       const fast = t.dir * (t.v || 0) > .3, back = t.dir * (t.v || 0) < -.3;
       const go = !back && ((t.k || 0) > .2 || fast), dir = t.dir; t = null;
       const to = dir > 0 ? (go ? 1 : 0) : (go ? 0 : 1);
-      animate(to, DUR() * .85, () => finish(go ? step + dir : step));
+      animate(to, DUR() * .85);
       setTimeout(() => { dragged = false; }, 60);
     };
     stage.addEventListener('touchstart', (e) => {
