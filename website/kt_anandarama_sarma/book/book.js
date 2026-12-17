@@ -399,11 +399,10 @@
     return (x) => B(solve(x), y1, y2);
   };
   const easeIO = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  const easeO = (x) => 1 - Math.pow(1 - x, 3);
   const plain = bez(.3, .12, .2, 1);
   // a full turn: the corner lifts and pauses for a breath, then the page sweeps over
-  const LIFTED = .14;
-  const liftShape = (k) => k < .3 ? LIFTED * easeO(k / .3) : LIFTED + (1 - LIFTED) * easeIO((k - .3) / .7);
+  // one motion: the corner lifts as the page sweeps over, most of the travel done while the sound plays
+  const liftShape = bez(.32, .08, .24, 1);
 
   // ---------------------------------------------------------------- sound
   // Two page-turn sounds take turns. Browsers only allow sound after a tap, click or key press, so
@@ -540,7 +539,7 @@
     F.sh.style.background = shade(w, h, fo(M), fd(nn), [[-.5, 'rgba(40,30,10,0)'], [0, `rgba(40,30,10,${(.16 * k).toFixed(3)})`], [w * .22, 'rgba(40,30,10,0)']]);
     R.sh.style.background = shade(w, h, fo(M), fd(n), [[-.5, 'rgba(30,20,5,0)'], [0, `rgba(30,20,5,${(.42 * s).toFixed(3)})`], [w * .05, `rgba(30,20,5,${(.18 * s).toFixed(3)})`], [w * .2, 'rgba(30,20,5,0)']]);
   }
-  const DUR = () => mode === 'spread' ? 1300 : 1100;
+  const DUR = () => mode === 'spread' ? 900 : 800;
   const stopMotion = () => { cancelAnimationFrame(raf); clearTimeout(safety); motion = null; };
   function animate(to, dur, lifted) {
     stopMotion();
@@ -586,7 +585,7 @@
     const target = step + dir; if (target < 0 || target > steps - 1) return;
     if (reduce) { settle(target); return; }
     busy = true; setupTurn(dir > 0 ? step : step - 1, dir); turnSound();
-    animate(1, DUR() * (quick ? .62 : T.un ? .85 : 1), !quick && !T.un);
+    animate(1, DUR() * (quick ? .62 : 1), !quick);
   }
   const jump = (s) => {
     if (!pages.length) return;
