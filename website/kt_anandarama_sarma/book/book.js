@@ -125,7 +125,7 @@
     const names = t.boxes.map((b, i) => `<i class="nm" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--d:${(.1 + (gd[i] || .5) * 3.05).toFixed(2)}s"></i>`).join('');
     return `<div class="kb-tree" data-src="${t.src}" data-big="1"><div class="tw" data-id="${id}" style="--ar:${t.w}/${t.h};--rx:${t.root[0]}%;--ry:${t.root[1]}%"><img src="${t.src}" alt="${t.alt}" decoding="async" draggable="false">${names}</div><span class="zoom" aria-hidden="true"></span></div>`;
   };
-  const coverPage = () => `<div class="kb-cover-frame an an-fade">${A.hex}</div><div class="kb-cover-in"><div class="k an an-fade">A Kahani Keepers Heirloom Project</div><h1 class="an an-up d1">K.T. Anandarama Sarma</h1></div><div class="kb-scrollhint">Scroll, swipe or drag to turn the page<i></i></div>`;
+  const coverPage = () => `<div class="kb-cover-frame an an-fade">${A.hex}</div><div class="kb-cover-in"><div class="k an an-fade">A Kahani Keepers Heirloom Project</div><h1 class="an an-up d1">K.T. Anandarama Sarma</h1></div><div class="kb-scrollhint">${phone ? 'Tap' : 'Click'} to open the book<i></i></div>`;
   // the inside and back covers are plain, as in the printed book
   const endPage = () => `<div class="kb-end"></div>`;
   const backCover = () => `<div class="kb-end"></div>`;
@@ -423,10 +423,25 @@
       try { snd.ctx = new AC(); } catch (_) { return; }
       snd.raw.forEach((p, i) => p.then((b) => b && new Promise((res, rej) => snd.ctx.decodeAudioData(b, res, rej))).then((buf) => { if (buf) snd.bufs[i] = buf; }).catch(() => {}));
     }
+    if (!snd.ctx.onstatechange) snd.ctx.onstatechange = hintUpdate;
     if (snd.ctx.state !== 'running') {
-      snd.ctx.resume().catch(() => {});
+      snd.ctx.resume().then(hintUpdate, () => {});
       try { const n = snd.ctx.createBufferSource(); n.buffer = snd.ctx.createBuffer(1, 1, 22050); n.connect(snd.ctx.destination); n.start(0); } catch (_) {}
     }
+  }
+  // No website may start sound on its own: it needs one tap or click. Until sound is on, a small
+  // note asks for that tap; on the cover the tap opens the book, its first turn already heard.
+  const soundOn = () => !!snd.ctx && snd.ctx.state === 'running';
+  const soundReady = () => new Promise((res) => {
+    const t0 = performance.now(), chk = () => (snd.off || (soundOn() && snd.bufs[snd.k % 2]) || performance.now() - t0 > 800) ? res() : setTimeout(chk, 40);
+    chk();
+  });
+  function hintUpdate() {
+    if (!snd.hint) return;
+    // the cover says it itself; on the other pages a small note asks for the one tap
+    const want = !snd.off && step > 0 && !soundOn() && performance.now() > snd.hintAt;
+    if (want) snd.hint.textContent = `${phone ? 'Tap' : 'Click'} once for page sounds`;
+    snd.hint.classList.toggle('on', want);
   }
   function turnSound() {
     if (snd.off || !snd.ctx) return;
@@ -454,7 +469,8 @@
     home = make('button', 'kb-home-btn hide', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.5v9M12.5 3.5L7 8l5.5 4.5"/></svg>');
     home.setAttribute('aria-label', 'Back to the start'); home.title = 'Back to the start'; home.onclick = () => jump(0);
     buildProg();
-    document.body.append(stage, topbar, prog.el, home, btn);
+    snd.hint = make('div', 'kb-snd-hint'); snd.hintAt = performance.now() + 1400; setTimeout(hintUpdate, 1500);
+    document.body.append(stage, topbar, prog.el, home, btn, snd.hint);
   }
   const sideX = (side) => side === 'L' ? (mode === 'spread' ? 0 : -PW) : (mode === 'spread' ? PW : 0);
   function fillSlot(s, v, side) {
@@ -586,7 +602,7 @@
     clearTimeout(settle.t); settle.t = setTimeout(() => { (mode === 'spread' ? [v[1] + 1, v[1] + 2, v[0] - 1, v[0] - 2] : [v[0] + 1, v[0] - 1]).forEach((i) => prepTree(pageEl(valid(i)))); }, 450);
     topbar.firstChild.style.width = (100 * step / Math.max(1, steps - 1)).toFixed(2) + '%';
     home.classList.toggle('hide', step === 0);
-    progUpdate();
+    progUpdate(); hintUpdate();
     const pr = printAt(step);
     if (step > 0 && pr) { const tag = '#page=' + pr; if (location.hash !== tag) history.replaceState(null, '', tag); }
     else if (step === 0 && location.hash) history.replaceState(null, '', location.pathname + location.search);
@@ -811,6 +827,7 @@
       const hx = e.target.closest('[data-flip]'); if (hx) { hx.classList.add('touched'); hx.classList.toggle('turned'); return; }
       const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); goPrint(+go.dataset.go); return; }
       if (e.target.closest('a, input, textarea, button')) return;
+      if (step === 0 && !busy) { soundReady().then(() => turn(1)); return; }   // the cover: a tap opens the book
       if (prog.on) progHide(); else progShow();
     });
     stage.addEventListener('keydown', (e) => { const c = e.target.closest('[data-card]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); openCard(c.dataset.card); } });
