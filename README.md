@@ -37,6 +37,21 @@ Then open http://localhost:8123/.
 1. Make `website/<family-name>/` for what goes online:
    - `book/`: copy `website/kt_anandarama_sarma/book/` and replace `book-data.js` and `img/`.
    - `av/`: copy `website/kt_anandarama_sarma/av/` and follow `website/companion/README.md`.
-2. Push to `main`. It's live at `www.kahanikeepers.com/<family-name>/book/` and `/av/`.
+2. Get it into `main` (see below). It's live at `www.kahanikeepers.com/<family-name>/book/` and `/av/`.
 
 Keep folder names lowercase with underscores (no spaces), since they become web addresses.
+
+## Working on the site as a team
+
+`main` is what's live, so nobody pushes to it directly:
+
+1. Make a branch: `git switch -c your-change`.
+2. Commit, then `git push -u origin your-change`.
+3. Open a pull request on GitHub. Cloudflare builds a preview of the branch and links it on the pull request.
+4. Once it's approved and merged into `main`, it goes live within a few minutes.
+
+Never commit passwords, API keys or other secrets. GitHub blocks most of them, but this repository is public and anything committed stays in its history.
+
+## Rights
+
+Copyright © Kahani Keepers. All rights reserved. The code, text, photographs, audio and designs in this repository may not be copied, reused or published elsewhere without written permission.
