@@ -126,15 +126,16 @@
     return `<div class="kb-tree" data-src="${t.src}" data-big="1"><div class="tw" data-id="${id}" style="--ar:${t.w}/${t.h};--rx:${t.root[0]}%;--ry:${t.root[1]}%"><img src="${t.src}" alt="${t.alt}" decoding="async" draggable="false">${names}</div><span class="zoom" aria-hidden="true"></span></div>`;
   };
   const coverPage = () => `<div class="kb-cover-frame an an-fade">${A.hex}</div><div class="kb-cover-in"><div class="k an an-fade">A Kahani Keepers Heirloom Project</div><h1 class="an an-up d1">K.T. Anandarama Sarma</h1></div><div class="kb-scrollhint">Scroll, swipe or drag to turn the page<i></i></div>`;
-  const endPage = () => `<div class="kb-end an an-fade">${trefoil}</div>`;
-  const backCover = () => `<div class="kb-end an an-fade">${trefoil}<p>Kahani Keepers</p></div>`;
+  // the inside and back covers are plain, as in the printed book
+  const endPage = () => `<div class="kb-end"></div>`;
+  const backCover = () => `<div class="kb-end"></div>`;
   const openingPage = () => {
     const q = D.cards.opening.quotes;
     const side = (k, x) => `<div class="side ${k}">${A.ophex}<div class="oq"><span>“${x.q}”</span><small>${x.by}</small></div></div>`;
     return `<div><div class="kb-ophex an an-hex" data-flip="1"><div class="back-hex an an-fade d2">${A.ophex}</div><div class="flip">${side('a', q[0])}${side('b', q[1])}</div></div></div>`;
   };
-  const tocHTML = (nums) => `<div class="kb-toc">${D.toc.map((t) => `<a href="#page=${t.page}" data-go="${t.page}"><span>${t.title}</span><b data-pp="${t.page}">${nums ? t.page : ''}</b></a>`).join('')}</div>`;
-  const tocPage = () => `<div class="kb-toc-h an an-fade">${trefoil}<h2>Chapters</h2></div><div class="an an-up d1">${tocHTML()}</div>`;
+  const tocHTML = (nums) => `<div class="kb-toc">${D.toc.map((t) => `<a href="#page=${t.page}" data-go="${t.page}"><span>${t.title}</span><b data-pp="${t.page}">${nums === 2 ? String(t.page).padStart(2, '0') : nums ? t.page : ''}</b></a>`).join('')}</div>`;
+  const tocPage = () => `<div class="kb-toc-h an an-fade">${trefoil}<h2>Chapters</h2></div><div class="an an-up d1">${tocHTML(phone ? 0 : 2)}</div>`;
   const heirPage = () => `<span class="an an-fade">${trefoil}</span><p class="an an-up d1">A Kahani Keepers Heirloom Project</p>`;
   const backPage = () => `<img class="an an-fade" src="img/logo.png" alt="Kahani Keepers" draggable="false"><div class="ln an an-spread d1"></div><a class="an an-fade d2" href="https://www.kahanikeepers.com/">www.kahanikeepers.com</a>`;
   const notesPage = (n) => `<div class="kb-notes"><div class="row"><label>Told by: <input data-note="${n}-by"></label><label>Date: <input data-note="${n}-date"></label></div><textarea data-note="${n}-text" aria-label="Notes"></textarea></div>`;
@@ -165,7 +166,7 @@
     }
     pc.innerHTML = ''; pe.className = was; return quotePage(html, fs);
   }
-  // pages with no running text are centred; a large gap under the text gets a quiet ornament
+  // pages with no running text are centred, as in print
   function finishPage(p, pe, pc) {
     if (p.type !== 'text' || !p.html.length) return;
     pe.className = 'kb-page text'; pe.style.setProperty('--k', p.k || 1); pc.innerHTML = p.html.join('');
@@ -173,17 +174,15 @@
     const used = Math.max(pc.lastElementChild.getBoundingClientRect().bottom, ...fl) - r.top, gap = r.height - used;
     const words = p.html.some((h) => (/^<p class="/.test(h) && !h.includes('kb-sign')) || h.startsWith('<div class="kb-verse'));
     const fits = (html) => { pc.innerHTML = html.join(''); return fitsIn(pc); };
-    if (!words && used < r.height * .72) {
+    // a page that is only a heading and a few lines (More Kahanis) sits in the middle of the page, as in print
+    const short = p.html[0].startsWith('<div class="kb-title"') && p.html.length <= 3;
+    if ((!words || short) && used < r.height * .72) {
       let html = p.html.slice();
       if (html.length === 1 && html[0].includes('kb-mini')) {
         const id = html[0].match(/data-card="([^"]+)"/)[1];
         for (const ms of [1.35, 1.2]) { const big = [cardHTML(id, ms)]; if (fits(big)) { html = big; break; } }
       }
-      const framed = [ornHTML(), ...html, ornHTML()];
-      p.html = fits(framed) ? framed : html; p.type = 'text center';
-    } else if (gap > r.height * .2) {
-      const fsPx = parseFloat(getComputedStyle(pe).fontSize);
-      p.html.push(`<div class="kb-fill" style="height:${Math.floor(gap - 4)}px">${gap > fsPx * 8 ? `<div class="tile an an-hex">${A.tile}</div>` : ''}${ornHTML()}</div>`);
+      p.html = html; p.type = 'text center';
     }
   }
 
