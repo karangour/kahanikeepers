@@ -101,7 +101,7 @@
   let colW = 320;
   // fl: on a computer, the card sits at the side of the page with the words running round it, as in print
   const cardHTML = (id, ms = 1, fl) => {
-    const c = D.cards[id], sc = ms < 1 ? ` style="--ms:${ms}"` : '', f = fl ? ` fl ${fl}` : '', cw = fl ? colW * .46 : colW;
+    const c = D.cards[id], sc = ms !== 1 ? ` style="--ms:${ms}"` : '', f = fl ? ` fl ${fl}` : '', cw = fl ? colW * .46 : colW;
     if (c.kind === 'folded') {
       return `<div class="kb-mini folded${f}"${sc} data-card="${id}" role="button" tabindex="0" aria-label="Open the card: ${cardTitle(c)}"><div class="m-card">` +
         `<div class="m-in">${c.paras.slice(0, 3).map((p) => `<p>${p}</p>`).join('')}</div>` +
@@ -111,7 +111,7 @@
       return `<div class="kb-mini pullout${f}"${sc} data-card="${id}" role="button" tabindex="0" aria-label="Pull out the card: ${cardTitle(c)}">` +
         `<div class="m-card"><div class="corners">${A.corners}</div>${trefoil}<h4>${c.title}</h4></div><div class="m-pocket"></div></div>`;
     }
-    const ps = accPanels(c), n = ps.length, w = Math.floor(Math.min(cw / n, 130));
+    const ps = accPanels(c), n = ps.length, w = Math.floor(Math.min(cw / n, 130 * Math.max(1, ms)));
     let inner = '';
     for (let k = n - 1; k >= 0; k--) inner = `<div class="m-pn" style="--k:${k};--a:${k ? (k % 2 ? 176 : -176) : 0}deg;width:${w}px"><div class="c${k % 2 ? ' odd' : ''}">${ps[k]}</div><div class="bk"></div>${inner}</div>`;
     return `<div class="kb-mini accordion${f}"${sc} data-card="${id}" role="button" tabindex="0" aria-label="Unfold: ${cardTitle(c)}">` +
@@ -120,10 +120,13 @@
 
   // full-page pieces
   const quotePage = (html, fs) => `<div class="kb-cover-box"><div class="an an-comma">${A.comma}</div><div class="kb-quote-text an an-up d2" style="--qfs:${fs}em"><span>${html}</span><span class="qo">${A.orn}</span></div></div>`;
-  const treePage = (t, id) => {
-    const gd = t.gd || [];
-    const names = t.boxes.map((b, i) => `<i class="nm" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--d:${(.1 + (gd[i] || .5) * 3.05).toFixed(2)}s"></i>`).join('');
-    return `<div class="kb-tree" data-src="${t.src}" data-big="1"><div class="tw" data-id="${id}" style="--ar:${t.w}/${t.h};--rx:${t.root[0]}%;--ry:${t.root[1]}%"><img src="${t.src}" alt="${t.alt}" decoding="async" draggable="false">${names}</div><span class="zoom" aria-hidden="true"></span></div>`;
+  // the tree opens out from its trunk; each name lights up as the reveal reaches it
+  const treePage = (t) => {
+    const [rx, ry] = t.root, G = 4.6;
+    const dist = (b) => Math.hypot(b[0] + b[2] / 2 - rx, (b[1] + b[3] / 2 - ry) * t.h / t.w);
+    const far = Math.max(...t.boxes.map(dist));
+    const names = t.boxes.map((b) => `<i class="nm" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--d:${(.7 + G * .8 * dist(b) / far + .5).toFixed(2)}s"></i>`).join('');
+    return `<div class="kb-tree" data-src="${t.src}" data-big="1"><div class="tw" style="--ar:${t.w}/${t.h};--rx:${rx}%;--ry:${ry}%"><img src="${t.src}" alt="${t.alt}" decoding="async" draggable="false">${names}</div><span class="zoom" aria-hidden="true"></span></div>`;
   };
   const coverPage = () => `<div class="kb-cover-frame an an-fade">${A.hex}</div><div class="kb-cover-in"><div class="k an an-fade">A Kahani Keepers Heirloom Project</div><h1 class="an an-up d1">K.T. Anandarama Sarma</h1></div><div class="kb-scrollhint">${phone ? 'Tap' : 'Click'} to open the book<i></i></div>`;
   // the inside and back covers are plain, as in the printed book
@@ -180,10 +183,26 @@
       let html = p.html.slice();
       if (html.length === 1 && html[0].includes('kb-mini')) {
         const id = html[0].match(/data-card="([^"]+)"/)[1];
-        for (const ms of [1.35, 1.2]) { const big = [cardHTML(id, ms)]; if (fits(big)) { html = big; break; } }
+        for (const ms of [1.7, 1.55, 1.4, 1.3, 1.2, 1.1]) { const big = [cardHTML(id, ms)]; if (fits(big)) { html = big; break; } }
       }
       p.html = html; p.type = 'text center';
+    } else if (mode === 'single' && gap > r.height * .1) {
+      // phones: a card sharing a page with words grows into the room left under them
+      const at = p.html.findIndex((h) => h.startsWith('<div class="kb-mini'));
+      if (at >= 0 && p.html.filter((h) => h.startsWith('<div class="kb-mini')).length === 1) {
+        const id = p.html[at].match(/data-card="([^"]+)"/)[1];
+        for (const ms of [1.6, 1.45, 1.3, 1.15]) { const h = p.html.slice(); h[at] = cardHTML(id, ms); if (fits(h)) { p.html = h; break; } }
+      }
     }
+  }
+  // phones: photos on an album page are made as large as the page allows
+  function growAlbum(p, pc) {
+    if (!p.figs || !p.figs.length) return;
+    const render = (f) => p.figs.map((x) => figHTML(x.p, x.mh * f, x.w)).join('');
+    let best = 1;
+    for (let f = 2.4; f > 1.02; f -= .06) { pc.innerHTML = render(f); if (fitsIn(pc)) { best = f; break; } }
+    if (best > 1) p.html = p.figs.map((x) => figHTML(x.p, x.mh * best, x.w));
+    delete p.figs;
   }
 
   // Computers: one digital page for each printed page. Text that runs long for the screen's type is
@@ -205,7 +224,7 @@
       else if (is('heirloom')) { p.type = 'heir full'; p.html = [heirPage()]; }
       else if (is('toc')) { p.type = 'toc'; p.html = [tocPage()]; }
       else if (is('quote')) { p.type = 'quote full'; p.html = [fitQuote(only.html, pe, pc)]; }
-      else if (is('tree')) { p.type = 'tree full'; p.html = [treePage(D.trees[only.id], only.id)]; }
+      else if (is('tree')) { p.type = 'tree full'; p.html = [treePage(D.trees[only.id])]; }
       else if (is('notes')) { p.type = 'notes'; p.html = [notesPage(n)]; }
       else if (is('back')) { p.type = 'back full'; p.html = [backPage()]; }
       else if (bl.every((b) => b.t === 'album') && (D.album[bl[0].id] || []).every((x) => x.r)) { p.type = 'album fixed'; p.html = D.album[bl[0].id].map(albumFig); }
@@ -278,6 +297,30 @@
     const fullPage = (type, html) => { newPage(type).html.push(html); cur = null; };
     const empty = () => !cur || cur.html.length === 0;
     const ensure = (type = 'text') => { if (!cur || cur.type !== type) newPage(type); };
+    // Like a printed book, a picture, card or full page that doesn't fit the room left waits: the
+    // words carry on and fill this page, and what waited starts the next one.
+    let held = [];
+    const fill = () => { const k = pc.lastElementChild; return k ? (k.getBoundingClientRect().bottom - pc.getBoundingClientRect().top) / phMax() : 0; };
+    const textPage = () => cur && cur.type === 'text' && !empty();
+    const place = (x) => { if (x.full) x.full(); else putAtomic(x.html); };
+    const breakPage = (type = 'text') => {
+      const h = held; held = [];
+      h.filter((x) => x.full).forEach(place);
+      newPage(type);
+      h.filter((x) => !x.full).forEach(place);
+    };
+    const flush = () => { const h = held; held = []; h.forEach(place); };
+    const hold = (x) => { held.push(x); };
+    // a full page (a quote, a tree) waits if this page still has room for words
+    const fullOrHold = (fn) => { if (held.length || (textPage() && fill() < .8)) hold({ full: fn }); else fn(); };
+    // a card, hexagon or photo that doesn't fit waits if more than a few lines are left on this page
+    const atomicOrHold = (html) => {
+      ensure('text');
+      if (held.length) { hold({ html }); return; }
+      if (tryPut(html)) return;
+      if (!empty() && fill() < .85) { hold({ html }); return; }
+      putAtomic(html);
+    };
     const tryPut = (html) => {
       pc.insertAdjacentHTML('beforeend', html);
       const el = pc.lastElementChild;
@@ -287,7 +330,7 @@
     const putAtomic = (html, type = 'text') => {
       ensure(type);
       if (tryPut(html)) return;
-      if (!empty()) { newPage(type); if (tryPut(html)) return; }
+      if (!empty()) { breakPage(type); if (tryPut(html)) return; }
       pc.insertAdjacentHTML('beforeend', html); cur.html.push(html);
     };
     const putPara = (b) => {
@@ -297,16 +340,20 @@
         const cls = (first && b.drop ? 'drop' : '') + (first ? '' : ' cont');
         if (tryPut(para(tk, cls))) return;
         pc.insertAdjacentHTML('beforeend', para(tk, cls, true));
-        const p = pc.lastElementChild, ws = p.querySelectorAll('.w'), lim = limit();
-        let lo = 0, hi = ws.length - 1, k = 0;
-        while (lo <= hi) { const mid = (lo + hi) >> 1; if (ws[mid].getBoundingClientRect().bottom <= lim) { k = mid + 1; lo = mid + 1; } else hi = mid - 1; }
+        // split by whole lines: at least two lines stay at the foot of this page and two go over
+        const p = pc.lastElementChild, ws = [...p.querySelectorAll('.w')], lim = limit();
+        const starts = []; let lastTop = -1e9;
+        ws.forEach((w, j) => { const t = w.getBoundingClientRect().top; if (t > lastTop + 2) { starts.push(j); lastTop = t; } });
+        let fit = starts.filter((j) => ws[j].getBoundingClientRect().bottom <= lim).length;
         p.remove();
-        if (k < 4 || tk.length - k < 3) {
-          if (!empty()) { newPage('text'); continue; }
-          k = Math.max(k, 1);
+        if (starts.length - fit < 2) fit = starts.length - 2;
+        if (fit < 2) {
+          if (!empty()) { breakPage('text'); continue; }
+          fit = Math.max(1, fit);
         }
+        let k = starts[fit] != null ? starts[fit] : ws.length;
         const html = para(tk.slice(0, k), cls + ' split'); pc.insertAdjacentHTML('beforeend', html); cur.html.push(html);
-        tk = tk.slice(k); first = false; newPage('text');
+        tk = tk.slice(k); first = false; breakPage('text');
       }
     };
     const putParts = (parts, render) => {
@@ -318,11 +365,11 @@
           if (tryPut(render(parts.slice(i, i + n), cont, i + n === parts.length))) { done = true; break; }
         }
         if (!done) {
-          if (!empty()) { newPage('text'); continue; }
+          if (!empty()) { breakPage('text'); continue; }
           const h = render(parts.slice(i, i + 1), cont, i + 1 === parts.length); pc.insertAdjacentHTML('beforeend', h); cur.html.push(h); n = 1;
         }
         i += n; cont = true;
-        if (i < parts.length) newPage('text');
+        if (i < parts.length) breakPage('text');
       }
     };
     const phMax = () => pc.getBoundingClientRect().height;
@@ -330,11 +377,13 @@
     fullPage('cover dark full', coverPage());
     for (let i = 0; i < B.length; i++) {
       const b = B[i];
+      // anything still waiting goes in before a new chapter, heading or section of the book
+      if (held.length && /^(chapter|title|heirloom|toc|notes|back|album|card)$/.test(b.t) && !(b.t === 'card' && b.id !== 'opening') && !(b.t === 'album' && b.id === '14')) flush();
       switch (b.t) {
         case 'pg': print = b.n; break;
         case 'card':
           if (b.id === 'opening') { fullPage('opening full', openingPage()); break; }
-          ensure('text'); if (![1, .88, .76].some((ms) => tryPut(cardHTML(b.id, ms)))) putAtomic(cardHTML(b.id)); break;
+          ensure('text'); if (held.length || ![1, .88, .76].some((ms) => tryPut(cardHTML(b.id, ms)))) atomicOrHold(cardHTML(b.id)); break;
         case 'heirloom': fullPage('heir full', heirPage()); break;
         case 'toc': fullPage('toc', tocPage()); break;
         case 'title': newPage('text'); putAtomic(titleHTML(b.text)); break;
@@ -343,23 +392,24 @@
         case 'p': putPara(b); break;
         case 'verse': putParts(b.lines, (ls, cont) => verseHTML(ls, cont)); break;
         case 'box': putParts(b.paras, (ps, cont, last) => boxHTML(b, ps, cont, last)); break;
-        case 'hex': ensure('text'); putAtomic(fitHex(b, pc)); break;
+        case 'hex': ensure('text'); atomicOrHold(fitHex(b, pc)); break;
         case 'orn': if (!empty()) putAtomic(ornHTML()); break;
-        case 'quote': newPage('quote full'); cur.html.push(fitQuote(b.html, pageEl, pc)); cur = null; break;
-        case 'tree': fullPage('tree full', treePage(D.trees[b.id], b.id)); break;
+        case 'quote': { const keepCls = pageEl.className, keep = pc.innerHTML, html = fitQuote(b.html, pageEl, pc); pageEl.className = keepCls; pc.innerHTML = keep; fullOrHold(() => fullPage('quote full', html)); break; }
+        case 'tree': { const html = treePage(D.trees[b.id]); fullOrHold(() => fullPage('tree full', html)); break; }
         case 'album': {
           const photos = D.album[b.id] || [];
-          if (b.id === '14') { ensure('text'); putAtomic(figHTML(photos[0], phMax() * .42, pc.getBoundingClientRect().width - 30, true)); break; }
+          if (b.id === '14') { ensure('text'); atomicOrHold(figHTML(photos[0], phMax() * (W > H ? .72 : .42), (pc.getBoundingClientRect().width - 30) * (W > H ? .58 : 1), true)); break; }
           if (!cur || cur.type !== 'album') { newPage('album'); }
           photos.forEach((p) => {
             // a photo with a long caption may not fit even a page to itself: it is made smaller until it does
             // held sideways, the caption sits beside the photo rather than under it
             const land = W > H, ar = p.w / p.h, w = (pc.getBoundingClientRect().width - 18) * (land ? .58 : 1);
             let mh = phMax() * (land ? (ar < 1 ? .8 : .62) : (ar < 1 ? .4 : .3)), html = figHTML(p, mh, w);
-            ensure('album'); if (tryPut(html)) return;
+            const keep = () => (cur.figs = cur.figs || []).push({ p, mh, w });
+            ensure('album'); if (tryPut(html)) { keep(); return; }
             if (!empty()) newPage('album');
-            for (let t = 0; t < 6 && mh > phMax() * .22; t++) { html = figHTML(p, mh, w); if (tryPut(html)) return; mh *= .85; }
-            pc.insertAdjacentHTML('beforeend', html); cur.html.push(html);
+            for (let t = 0; t < 6 && mh > phMax() * .22; t++) { html = figHTML(p, mh, w); if (tryPut(html)) { keep(); return; } mh *= .85; }
+            pc.insertAdjacentHTML('beforeend', html); cur.html.push(html); keep();
           });
           if (!B[i + 1] || !(B[i + 1].t === 'album' || (B[i + 1].t === 'pg' && B[i + 2] && B[i + 2].t === 'album'))) cur = null;
           break;
@@ -368,7 +418,16 @@
         case 'back': fullPage('back full', backPage()); break;
       }
     }
-    pages.forEach((p) => finishPage(p, pageEl, pc));
+    flush();
+    // a last line or two left alone on a page takes the paragraph before it along for company
+    pages.forEach((p, i) => {
+      const q = pages[i - 1];
+      if (!q || p.type !== 'text' || q.type !== 'text' || p.html.length !== 1 || !/^<p class="">/.test(p.html[0]) || q.html.length < 3 || !/^<p class="">/.test(q.html[q.html.length - 1])) return;
+      pageEl.className = 'kb-page text'; pc.innerHTML = p.html[0];
+      const e = pc.firstElementChild; if (e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 2.5) return;
+      p.html.unshift(q.html.pop());
+    });
+    pages.forEach((p) => { if (p.type === 'album') { pageEl.className = 'kb-page album'; growAlbum(p, pc); } finishPage(p, pageEl, pc); });
     meas.remove();
     pages.forEach((p, i) => { p.n = i; });
   }
@@ -499,18 +558,8 @@
   function reveal(e) {
     if (!e || e.classList.contains('in')) return;
     void e.offsetWidth; e.classList.add('in');
-    const tw = prepTree(e); if (tw && tw._g) tw._g.play();
   }
-  // a tree page's images load while it is still a page or two away, so it is already growing as it turns in
-  function prepTree(e) {
-    const tw = e && e.querySelector('.kb-tree .tw');
-    if (tw && !reduce && tw._g === undefined) tw._g = grower(tw, D.trees[tw.dataset.id]);
-    return tw;
-  }
-  function unreveal(e) {
-    e.classList.remove('in');
-    const tw = e.querySelector('.kb-tree .tw'); if (tw && tw._g) tw._g.reset();
-  }
+  function unreveal(e) { e.classList.remove('in'); }
 
   function setupTurn(l, dir) {             // the sheet between step l and step l + 1 turns
     const sp = mode === 'spread';
@@ -599,7 +648,7 @@
     // pages close by keep their finished look; pages further away play again when you return
     cache.forEach((e, i) => { if (Math.abs(stepOf(i) - step) > 2 && e.classList.contains('in')) unreveal(e); });
     Object.values(got).forEach((x) => { if (x.i != null) reveal(cache.get(x.i)); });
-    clearTimeout(settle.t); settle.t = setTimeout(() => { (mode === 'spread' ? [v[1] + 1, v[1] + 2, v[0] - 1, v[0] - 2] : [v[0] + 1, v[0] - 1]).forEach((i) => prepTree(pageEl(valid(i)))); }, 450);
+    clearTimeout(settle.t); settle.t = setTimeout(() => { (mode === 'spread' ? [v[1] + 1, v[1] + 2, v[0] - 1, v[0] - 2] : [v[0] + 1, v[0] - 1]).forEach((i) => pageEl(valid(i))); }, 450);
     topbar.firstChild.style.width = (100 * step / Math.max(1, steps - 1)).toFixed(2) + '%';
     home.classList.toggle('hide', step === 0);
     progUpdate(); hintUpdate();
@@ -635,60 +684,6 @@
   const goPrint = (n) => jump(stepOf(pageForPrint(n)));
   const printAt = (s) => { const v = visible(s).map((i) => pages[i]).filter(Boolean); const p = v[v.length - 1] || v[0]; return p ? (p.print || (v[0] && v[0].print) || 0) : 0; };
 
-  // ---------------------------------------------------------------- the trees grow from the trunk
-  // Each tree has a small growth map (made from the artwork): how far every point is from the trunk,
-  // following the branches. The tree is drawn with that map as a moving edge, so the trunk comes
-  // first, then the branches, and leaves, names and titles appear whole as the growth reaches them.
-  const GV = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-  const GF = 'precision mediump float;varying vec2 v;uniform sampler2D T,G;uniform float t;void main(){vec4 c=texture2D(T,v);vec4 g=texture2D(G,v);float a=clamp((t-g.r)/max(g.g,.02),0.,1.);gl_FragColor=c*a;}';
-  const GROW = 3400;
-  function grower(tw, t) {
-    if (!t || !t.gm) return null;
-    const cv = make('canvas', 'gl');
-    let gl = null; try { gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); } catch (_) { gl = null; }
-    if (!gl) return null;
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, GV)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, GF)); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-    gl.useProgram(pr);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const uT = gl.getUniformLocation(pr, 't');
-    gl.uniform1i(gl.getUniformLocation(pr, 'T'), 0); gl.uniform1i(gl.getUniformLocation(pr, 'G'), 1);
-    const tex = (unit, img, premul) => {
-      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premul); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    };
-    const load = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
-    const ready = Promise.all([load(t.src), load(t.gm)]).then(([a, b]) => { tex(0, a, true); tex(1, b, false); });
-    let r = 0, at = 1.2;
-    const draw = (v) => {
-      at = v;
-      const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(64, Math.min(2000, Math.round(tw.offsetWidth * S * dpr))), h = Math.round(w * t.h / t.w);
-      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(uT, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    };
-    tw.insertBefore(cv, tw.firstChild.nextSibling); tw.classList.add('gl');
-    ready.catch(() => { tw.classList.remove('gl'); cv.remove(); });
-    let ticket = 0;
-    return {
-      play() {
-        cancelAnimationFrame(r); const my = ++ticket;
-        ready.then(() => {
-          if (my !== ticket) return;
-          draw(0); const t0 = performance.now();
-          const tick = (now) => { if (my !== ticket) return; const k = Math.min(1, (now - t0) / GROW); draw(1.12 * (.45 * k + .55 * k * k * (3 - 2 * k))); if (k < 1) r = requestAnimationFrame(tick); };
-          r = requestAnimationFrame(tick);
-        }, () => {});
-      },
-      reset() { ticket++; cancelAnimationFrame(r); ready.then(() => draw(0), () => {}); },
-      show(v) { ticket++; cancelAnimationFrame(r); return ready.then(() => draw(v)); },
-      get at() { return at; },
-    };
-  }
-
   // ---------------------------------------------------------------- the progress bar
   // Like an e-reader's: it rises when you tap or click the page and sinks again after three quiet
   // seconds. Chapters are marked along it; slide along it to see where you'd land, let go to go there.
@@ -703,7 +698,7 @@
     track.addEventListener('pointermove', (e) => { if (prog.scrub) move(e); });
     const end = () => { if (!prog.scrub) return; prog.scrub = false; el.classList.remove('scrub'); if (prog.target !== step) jump(prog.target); else drawProg(step); progShow(); };
     track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
-    el.addEventListener('pointerenter', () => progShow()); el.addEventListener('pointermove', () => { if (prog.on) progShow(); });
+    el.addEventListener('pointermove', () => { if (prog.on) progShow(); });   // it only ever rises for a tap or click on the page
     el.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   }
   function progShow() { prog.on = true; prog.el.classList.add('on'); clearTimeout(prog.t); prog.t = setTimeout(progHide, 3000); }
@@ -918,7 +913,6 @@
     let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => relayout(), 250); });
     addEventListener('hashchange', () => { const n = location.hash.match(/page=(\d+)/); if (n && +n[1] !== printAt(step)) goPrint(+n[1]); });
     setTimeout(() => load.classList.add('done'), 60); setTimeout(() => load.remove(), 900);
-    setTimeout(progShow, 900);
   }
 
   // fonts first, so the pages are measured with the real type
