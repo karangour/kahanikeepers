@@ -47,7 +47,7 @@ Keep folder names lowercase with underscores (no spaces), since they become web 
 
 1. Make a branch: `git switch -c your-change`.
 2. Commit, then `git push -u origin your-change`.
-3. Open a pull request on GitHub. Cloudflare builds a preview of the branch and links it on the pull request.
+3. Open a pull request on GitHub, and check your change locally first (see "Run it on this computer" above).
 4. Once it's approved and merged into `main`, it goes live within a few minutes.
 
 Never commit passwords, API keys or other secrets. GitHub blocks most of them, but this repository is public and anything committed stays in its history.
