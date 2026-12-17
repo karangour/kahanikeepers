@@ -1,6 +1,6 @@
 # Kahani Keepers
 
-Everything for www.kahanikeepers.com, plus the raw files each book is made from.
+The code for www.kahanikeepers.com. Only what the site actually uses lives here.
 
 ```
 KahaniKeepers/
@@ -10,10 +10,13 @@ KahaniKeepers/
     kt_anandarama_sarma/     one folder per book, named after the family
       book/                  the digital book    -> /kt_anandarama_sarma/book/
       av/                    the companion       -> /kt_anandarama_sarma/av/
-  assets/                    raw source files: private, never uploaded (see assets/README.md)
   tools/                     helper scripts (lead-notifier.gs runs in Google Apps Script)
   .github/workflows/         publishes website/ to GitHub Pages on every push to main
 ```
+
+Design files, interview recordings and transcripts used to build a book are not kept
+here. Only the web-ready pieces made from them (sized images, chosen clips, book text)
+go into `website/`.
 
 ## How the site goes live
 
@@ -31,10 +34,9 @@ Then open http://localhost:8123/.
 
 ## Adding a new book
 
-1. Put its raw files in `assets/books/<family-name>/` (audio, transcripts, design, notes).
-2. Make `website/<family-name>/` for what goes online:
+1. Make `website/<family-name>/` for what goes online:
    - `book/`: copy `website/kt_anandarama_sarma/book/` and replace `book-data.js` and `img/`.
    - `av/`: copy `website/kt_anandarama_sarma/av/` and follow `website/companion/README.md`.
-3. Push to `main`. It's live at `www.kahanikeepers.com/<family-name>/book/` and `/av/`.
+2. Push to `main`. It's live at `www.kahanikeepers.com/<family-name>/book/` and `/av/`.
 
 Keep folder names lowercase with underscores (no spaces), since they become web addresses.
