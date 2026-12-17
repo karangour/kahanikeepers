@@ -122,7 +122,7 @@
   const quotePage = (html, fs) => `<div class="kb-cover-box"><div class="an an-comma">${A.comma}</div><div class="kb-quote-text an an-up d2" style="--qfs:${fs}em"><span>${html}</span><span class="qo">${A.orn}</span></div></div>`;
   const treePage = (t, id) => {
     const gd = t.gd || [];
-    const names = t.boxes.map((b, i) => `<i class="nm" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--d:${(.1 + (gd[i] || .5) * 2).toFixed(2)}s"></i>`).join('');
+    const names = t.boxes.map((b, i) => `<i class="nm" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--d:${(.1 + (gd[i] || .5) * 3.05).toFixed(2)}s"></i>`).join('');
     return `<div class="kb-tree" data-src="${t.src}" data-big="1"><div class="tw" data-id="${id}" style="--ar:${t.w}/${t.h};--rx:${t.root[0]}%;--ry:${t.root[1]}%"><img src="${t.src}" alt="${t.alt}" decoding="async" draggable="false">${names}</div><span class="zoom" aria-hidden="true"></span></div>`;
   };
   const coverPage = () => `<div class="kb-cover-frame an an-fade">${A.hex}</div><div class="kb-cover-in"><div class="k an an-fade">A Kahani Keepers Heirloom Project</div><h1 class="an an-up d1">K.T. Anandarama Sarma</h1></div><div class="kb-scrollhint">Scroll, swipe or drag to turn the page<i></i></div>`;
@@ -406,15 +406,28 @@
   // ---------------------------------------------------------------- sound
   // Two page-turn sounds take turns. Browsers only allow sound after a tap, click or key press, so
   // the very first turn made with a scroll wheel may be silent. ?mute=1 keeps the book quiet.
-  const snd = { ctx: null, bufs: [], k: 0, off: /[?&]mute=1/.test(location.search) };
-  function soundInit() {
-    if (snd.ctx || snd.off) return;
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try { snd.ctx = new AC(); } catch (_) { return; }
-    ['sound/turn-1.mp3', 'sound/turn-2.mp3'].forEach((u, i) => fetch(u).then((r) => r.arrayBuffer())
-      .then((b) => new Promise((res, rej) => snd.ctx.decodeAudioData(b, res, rej))).then((buf) => { snd.bufs[i] = buf; }).catch(() => {}));
+  // On iPhones the page is marked as media playback (like a video) so the silent switch doesn't mute
+  // it, and sound is switched on by a finished tap: phones refuse sound that starts on touch-down.
+  const snd = { ctx: null, bufs: [], raw: [], k: 0, off: /[?&]mute=1/.test(location.search) };
+  const playback = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} };
+  function soundInit() {           // fetch the two sounds straight away; they are decoded once sound is allowed
+    if (snd.off || snd.raw.length) return;
+    playback();
+    snd.raw = ['sound/turn-1.mp3', 'sound/turn-2.mp3'].map((u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
   }
-  const soundWake = () => { soundInit(); if (snd.ctx && snd.ctx.state === 'suspended') snd.ctx.resume().catch(() => {}); };
+  function soundWake(e) {
+    if (snd.off || (e && e.type === 'pointerdown' && e.pointerType !== 'mouse')) return;
+    playback();
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!snd.ctx) {
+      try { snd.ctx = new AC(); } catch (_) { return; }
+      snd.raw.forEach((p, i) => p.then((b) => b && new Promise((res, rej) => snd.ctx.decodeAudioData(b, res, rej))).then((buf) => { if (buf) snd.bufs[i] = buf; }).catch(() => {}));
+    }
+    if (snd.ctx.state !== 'running') {
+      snd.ctx.resume().catch(() => {});
+      try { const n = snd.ctx.createBufferSource(); n.buffer = snd.ctx.createBuffer(1, 1, 22050); n.connect(snd.ctx.destination); n.start(0); } catch (_) {}
+    }
+  }
   function turnSound() {
     if (snd.off || !snd.ctx) return;
     const b = snd.bufs[snd.k % 2]; snd.k++;
@@ -436,7 +449,8 @@
     paper = make('div', 'kb-page blank');
     stage.appendChild(book);
     topbar = make('div', 'kb-bar', '<i></i>');
-    const btn = make('button', 'kb-menu-btn', '<span></span>'); btn.setAttribute('aria-label', 'Contents'); btn.onclick = openMenu;
+    // the K goes to this book's home, which leads to the book and to the audio-visual companion
+    const btn = make('a', 'kb-k-btn', '<img src="img/k.png" alt="" draggable="false">'); btn.href = '../'; btn.setAttribute('aria-label', 'Kahani Keepers: this book\'s home');
     home = make('button', 'kb-home-btn hide', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.5v9M12.5 3.5L7 8l5.5 4.5"/></svg>');
     home.setAttribute('aria-label', 'Back to the start'); home.title = 'Back to the start'; home.onclick = () => jump(0);
     buildProg();
@@ -469,8 +483,13 @@
   function reveal(e) {
     if (!e || e.classList.contains('in')) return;
     void e.offsetWidth; e.classList.add('in');
-    const tw = e.querySelector('.kb-tree .tw');
-    if (tw && !reduce) { if (tw._g === undefined) tw._g = grower(tw, D.trees[tw.dataset.id]); if (tw._g) tw._g.play(); }
+    const tw = prepTree(e); if (tw && tw._g) tw._g.play();
+  }
+  // a tree page's images load while it is still a page or two away, so it is already growing as it turns in
+  function prepTree(e) {
+    const tw = e && e.querySelector('.kb-tree .tw');
+    if (tw && !reduce && tw._g === undefined) tw._g = grower(tw, D.trees[tw.dataset.id]);
+    return tw;
   }
   function unreveal(e) {
     e.classList.remove('in');
@@ -564,7 +583,7 @@
     // pages close by keep their finished look; pages further away play again when you return
     cache.forEach((e, i) => { if (Math.abs(stepOf(i) - step) > 2 && e.classList.contains('in')) unreveal(e); });
     Object.values(got).forEach((x) => { if (x.i != null) reveal(cache.get(x.i)); });
-    clearTimeout(settle.t); settle.t = setTimeout(() => { (mode === 'spread' ? [v[1] + 1, v[1] + 2, v[0] - 1, v[0] - 2] : [v[0] + 1, v[0] - 1]).forEach((i) => pageEl(valid(i))); }, 450);
+    clearTimeout(settle.t); settle.t = setTimeout(() => { (mode === 'spread' ? [v[1] + 1, v[1] + 2, v[0] - 1, v[0] - 2] : [v[0] + 1, v[0] - 1]).forEach((i) => prepTree(pageEl(valid(i)))); }, 450);
     topbar.firstChild.style.width = (100 * step / Math.max(1, steps - 1)).toFixed(2) + '%';
     home.classList.toggle('hide', step === 0);
     progUpdate();
@@ -606,7 +625,7 @@
   // first, then the branches, and leaves, names and titles appear whole as the growth reaches them.
   const GV = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
   const GF = 'precision mediump float;varying vec2 v;uniform sampler2D T,G;uniform float t;void main(){vec4 c=texture2D(T,v);vec4 g=texture2D(G,v);float a=clamp((t-g.r)/max(g.g,.02),0.,1.);gl_FragColor=c*a;}';
-  const GROW = 2200;
+  const GROW = 3400;
   function grower(tw, t) {
     if (!t || !t.gm) return null;
     const cv = make('canvas', 'gl');
@@ -731,13 +750,6 @@
     document.body.appendChild(ov); doc.classList.add('kb-locked'); progHide();
     requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('on')));
     ov.close = close; return ov;
-  }
-  function openMenu() {
-    const ov = overlay('', `<div class="kb-menu"><div class="kb-toc-h">${trefoil}<h2>Chapters</h2></div>${tocHTML(true)}<div class="links"><a href="#" data-start>Back to the cover</a><a href="../av/">Listen: the audio-visual companion</a><a href="/">Kahani Keepers</a></div></div>`);
-    ov.addEventListener('click', (e) => {
-      const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); ov.close(); setTimeout(() => goPrint(+a.dataset.go), 60); }
-      if (e.target.closest('[data-start]')) { e.preventDefault(); ov.close(); setTimeout(() => jump(0), 60); }
-    });
   }
   function lightbox(src, cap, big) {
     const ov = overlay('kb-lb' + (big ? ' big' : ''), `<img src="${src}" alt="">${cap ? `<p>${cap}</p>` : ''}`);
