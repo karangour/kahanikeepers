@@ -84,11 +84,11 @@
   const titleHTML = (t) => `<div class="kb-title"><span class="an an-fade">${trefoil}</span><h2 class="an an-up d1">${t}</h2></div>`;
   const figHTML = (p, maxH, maxW, inline) => {
     const ar = p.w / p.h; const w = Math.min(maxW, maxH * ar), h = w / ar;
-    return `<figure class="kb-fig an an-settle${inline ? ' inline' : ''}" data-src="${p.src}" data-cap="${encodeURIComponent(p.cap)}">` +
+    return `<figure class="kb-fig an an-settle${inline ? ' inline' : ''}">` +
       `<span class="ph" style="width:${w.toFixed(0)}px;height:${h.toFixed(0)}px"><img src="${p.src}" alt="" loading="lazy" decoding="async" draggable="false"></span><figcaption>${p.cap}</figcaption></figure>`;
   };
   // a photograph exactly where the printed page has it
-  const albumFig = (p, i) => `<figure class="kb-fig abs an an-settle" style="left:calc(${(p.r[0] * 100).toFixed(2)}% - .45em);top:calc(${(p.r[1] * 100).toFixed(2)}% - .45em);width:calc(${((p.r[2] - p.r[0]) * 100).toFixed(2)}% + .9em);--d:${(.15 + i * .22).toFixed(2)}s" data-src="${p.src}" data-cap="${encodeURIComponent(p.cap)}">` +
+  const albumFig = (p, i) => `<figure class="kb-fig abs an an-settle" style="left:calc(${(p.r[0] * 100).toFixed(2)}% - .45em);top:calc(${(p.r[1] * 100).toFixed(2)}% - .45em);width:calc(${((p.r[2] - p.r[0]) * 100).toFixed(2)}% + .9em);--d:${(.15 + i * .22).toFixed(2)}s">` +
     `<span class="ph" style="height:calc(var(--ph) * ${(p.r[3] - p.r[1]).toFixed(4)})"><img src="${p.src}" alt="" loading="lazy" decoding="async" draggable="false"></span><figcaption>${p.cap}</figcaption></figure>`;
   // ---- the book's cards, drawn small on the page; they open and close once as the page arrives
   const cardTitle = (c) => (c.title || '').replace(/<br>/g, ' ');
@@ -126,7 +126,7 @@
     const dist = (b) => Math.hypot(b[0] + b[2] / 2 - rx, (b[1] + b[3] / 2 - ry) * t.h / t.w);
     const far = Math.max(...t.boxes.map(dist));
     const names = t.boxes.map((b) => `<i class="nm" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--d:${(.7 + G * .8 * dist(b) / far + .5).toFixed(2)}s"></i>`).join('');
-    return `<div class="kb-tree" data-src="${t.src}" data-big="1"><div class="tw" style="--ar:${t.w}/${t.h};--rx:${rx}%;--ry:${ry}%"><img src="${t.src}" alt="${t.alt}" decoding="async" draggable="false">${names}</div><span class="zoom" aria-hidden="true"></span></div>`;
+    return `<div class="kb-tree"><div class="tw" style="--ar:${t.w}/${t.h};--rx:${rx}%;--ry:${ry}%"><img src="${t.src}" alt="${t.alt}" decoding="async" draggable="false">${names}</div></div>`;
   };
   const coverPage = () => `<div class="kb-cover-frame an an-fade">${A.hex}</div><div class="kb-cover-in"><div class="k an an-fade">A Kahani Keepers Heirloom Project</div><h1 class="an an-up d1">K.T. Anandarama Sarma</h1></div><div class="kb-scrollhint">${phone ? 'Tap' : 'Click'} to open the book<i></i></div>`;
   // the inside and back covers are plain, as in the printed book
@@ -762,10 +762,6 @@
     requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('on')));
     ov.close = close; return ov;
   }
-  function lightbox(src, cap, big) {
-    const ov = overlay('kb-lb' + (big ? ' big' : ''), `<img src="${src}" alt="">${cap ? `<p>${cap}</p>` : ''}`);
-    ov.addEventListener('click', (e) => { if (e.target.tagName === 'IMG' && !big) ov.close(); });
-  }
   const later = (fn, ms) => setTimeout(fn, reduce ? 0 : ms);
   function openCard(id) {
     const c = D.cards[id];
@@ -817,8 +813,6 @@
     stage.addEventListener('click', (e) => {
       if (dragged || locked()) return;
       const card = e.target.closest('[data-card]'); if (card) { openCard(card.dataset.card); return; }
-      const fig = e.target.closest('.kb-fig'); if (fig) { lightbox(fig.dataset.src, decodeURIComponent(fig.dataset.cap)); return; }
-      const tree = e.target.closest('.kb-tree'); if (tree) { lightbox(tree.dataset.src, '', true); return; }
       const hx = e.target.closest('[data-flip]'); if (hx) { hx.classList.add('touched'); hx.classList.toggle('turned'); return; }
       const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); goPrint(+go.dataset.go); return; }
       if (e.target.closest('a, input, textarea, button')) return;
