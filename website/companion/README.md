@@ -125,6 +125,6 @@ All of these are stand-ins: replace them with real files of the same names.
 
 ## Preview locally
 ```bash
-python3 -m http.server 8123 --directory "Website/Kahani Keepers assets"
+python3 -m http.server 8123 --directory website
 ```
 Then open http://localhost:8123/kt_anandarama_sarma/av/
