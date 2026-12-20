@@ -162,11 +162,6 @@ window.KK_BOOK = {
             alt: 'Anand, in white, lowers a garland of roses over Sivaji Ganesan, whose face is hidden behind the flowers and his raised arm.',
             focus: [67, 39], focusZ: 0.76,         // the hidden face
             petals: 'garland', petalsFrom: [70, 27],
-            tags: [
-              // names glide slowly across each man's chest, towards the garland: Anand's as he starts, Sivaji's at his first mention
-              { label: 'Anand', x: 33, y: 15, z: 0.6, nameX: 23, nameY: 55, slide: [11, 0], at: 2.4 },
-              { label: 'Sivaji Ganesan', x: 67, y: 39, z: 0.76, nameX: 63, nameY: 72, slide: [-8, 0], at: 13.6 },
-            ],
           },
           transcript: [
             { t: 0.0, text: 'We were running a drama troupe called Novel Creations.', w: [0,0.48,0.66,1.02,1.8,2.28,2.66,3.02,3.5] },
