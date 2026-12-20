@@ -162,10 +162,9 @@ window.KK_BOOK = {
             alt: 'Anand, in white, lowers a garland of roses over Sivaji Ganesan, whose face is hidden behind the flowers and his raised arm.',
             focus: [67, 39], focusZ: 0.76,         // the hidden face
             petals: 'garland', petalsFrom: [70, 27],
-            spot: 'sivaji',
             tags: [
               { label: 'Anand', x: 33, y: 15, z: 0.59, mark: 'garland' },
-              { label: 'Sivaji Ganesan', sub: 'The one face the camera missed', x: 67, y: 39, z: 0.76, ring: 7, nameX: 88, nameY: 21.5, align: 'right', mark: 'sivaji', subMark: 'missed' },
+              { label: 'Sivaji Ganesan', x: 67, y: 39, z: 0.76, nameX: 85, nameY: 26.5, align: 'right', mark: 'sivaji' },
             ],
           },
           transcript: [
