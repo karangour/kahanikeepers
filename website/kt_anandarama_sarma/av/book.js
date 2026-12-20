@@ -163,8 +163,9 @@ window.KK_BOOK = {
             focus: [67, 39], focusZ: 0.76,         // the hidden face
             petals: 'garland', petalsFrom: [70, 27],
             tags: [
-              { label: 'Anand', x: 33, y: 15, z: 0.59, mark: 'garland' },
-              { label: 'Sivaji Ganesan', x: 67, y: 39, z: 0.76, nameX: 85, nameY: 26.5, align: 'right', mark: 'sivaji' },
+              // names glide slowly across each man's chest, towards the garland: Anand's as he starts, Sivaji's at his first mention
+              { label: 'Anand', x: 33, y: 15, z: 0.6, nameX: 23, nameY: 55, slide: [11, 0], at: 2.4 },
+              { label: 'Sivaji Ganesan', x: 67, y: 39, z: 0.76, nameX: 63, nameY: 72, slide: [-8, 0], at: 13.6 },
             ],
           },
           transcript: [

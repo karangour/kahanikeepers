@@ -828,7 +828,7 @@
   // A real photograph as a print. It drifts slowly closer to `focus` the whole time you're on it
   // (the picture itself is never altered). `petals` names a cue mark: flower petals fall from
   // `petalsFrom` when it is spoken. `tags` point at people: a ring and/or a name appear at a cue
-  // mark, and a tag's `sub` line can wait for a later mark (`subMark`).
+  // mark (or `at` a time in seconds), and a tag's `sub` line can wait for a later mark (`subMark`).
   STAGES.photo = (v, cfg) => {
     const [fx, fy] = cfg.focus || [50, 50];
     const [px, py] = cfg.petalsFrom || [fx, fy];
@@ -896,21 +896,31 @@
             if (!RM && vid.readyState > 0 && Math.abs(vid.currentTime - tt) > 0.05) vid.currentTime = tt;
           }
         }
-        if (mv) {
-          const T = camAt(st.time, st.dur);
-          (cfg.tags || []).forEach((t, i) => {
-            const r0 = t.ring || 0;
+        // A name sits at (nameX, nameY) and, with `slide: [dx, dy]`, glides that far (in %) from the
+        // moment it appears (`at`, in seconds) to the end of the clip, slowly crossing its person.
+        const T = camAt(st.time, st.dur);
+        (cfg.tags || []).forEach((t, i) => {
+          const r0 = t.ring || 0;
+          let nx = t.nameX ?? (t.x + r0 * 0.72), ny = t.nameY ?? (t.y - r0 * AR * 0.72);
+          if (t.slide && !RM) {
+            const t0 = t.at ?? 0, p = clamp((st.time - t0) / Math.max(1, (t.slideOver ?? (st.dur - t0))));
+            const e = 0.5 - 0.5 * Math.cos(Math.PI * p);
+            nx += t.slide[0] * e; ny += (t.slide[1] || 0) * e;
+          }
+          if (mv) {
             const [x, y, s] = place(t.x, t.y, t.z, T);
             if (rings[i]) { rings[i].style.left = `${x}%`; rings[i].style.top = `${y}%`; rings[i].style.setProperty('--r', r0 * s); }
-            const [nx, ny] = place(t.nameX ?? (t.x + r0 * 0.72), t.nameY ?? (t.y - r0 * AR * 0.72), t.z, T);
-            names[i].style.left = `${nx}%`; names[i].style.top = `${ny}%`;
-          });
+            [nx, ny] = place(nx, ny, t.z, T);
+          }
+          names[i].style.left = `${nx}%`; names[i].style.top = `${ny}%`;
+        });
+        if (mv) {
           const [sx, sy] = place(fx, fy, cfg.focusZ, T);
           win.style.setProperty('--fx', `${sx}%`); win.style.setProperty('--fy', `${sy}%`);
         }
         if (cfg.petals) r.classList.toggle('is-falling', st.mark(cfg.petals));
         (cfg.tags || []).forEach((t, i) => {
-          tagEls[i].classList.toggle('on', !t.mark || st.mark(t.mark));
+          tagEls[i].classList.toggle('on', t.at != null ? st.time >= t.at : (!t.mark || st.mark(t.mark)));
           tagEls[i].classList.toggle('sub-on', !t.subMark || st.mark(t.subMark));
         });
         if (cfg.spot) r.classList.toggle('is-spot', st.mark(cfg.spot));

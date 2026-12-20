@@ -331,12 +331,14 @@ svg { display: block; }
 .kk-pring { position: absolute; width: calc(var(--r) * 2cqw); margin: calc(var(--r) * -1cqw) 0 0 calc(var(--r) * -1cqw); overflow: visible; }
 .kk-pring circle { fill: none; stroke: #f3dfae; stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.2s cubic-bezier(.6, 0, .3, 1); filter: drop-shadow(0 0 4px rgba(243, 223, 174, .55)); }
 .kk-ptag.on .kk-pring circle { stroke-dashoffset: 0; }
-.kk-ptag-name { position: absolute; margin: 0; white-space: nowrap; color: #fff6df; font-size: clamp(13px, 2.6cqw, 26px); line-height: 1.1; letter-spacing: .02em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 8px rgba(0, 0, 0, .7), 0 0 22px rgba(0, 0, 0, .55); opacity: 0; transform: translate(0, calc(-100% + 6px)); transition: opacity 1.4s ease .3s, transform 1.4s ease .3s; }
-.kk-ptag-name.is-right { text-align: right; transform: translate(-100%, calc(-100% + 6px)); }
+.kk-ptag-name { position: absolute; margin: 0; white-space: nowrap; font-weight: 500; text-transform: uppercase; letter-spacing: .26em; line-height: 1;
+  font-size: clamp(8.5px, 1.85cqw, 19px); color: #f7edd3; padding: .75em .95em .7em 1.2em; background: rgba(20, 16, 10, .58); border-left: 2px solid var(--kk-band);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 4px 18px rgba(0, 0, 0, .25);
+  opacity: 0; transform: translate(-1.2em, -50%); transition: opacity 1.8s ease, transform 2.4s cubic-bezier(.2, .7, .2, 1); }
+.kk-ptag-name.is-right { transform: translate(calc(-100% + 1.2em), -50%); }
 .kk-ptag-name.after-ring { transition-delay: 1.4s; }
-.kk-ptag.on .kk-ptag-name { opacity: 1; transform: translate(0, -100%); }
-.kk-ptag.on .kk-ptag-name.is-right { transform: translate(-100%, -100%); }
+.kk-ptag.on .kk-ptag-name { opacity: 1; transform: translate(0, -50%); }
+.kk-ptag.on .kk-ptag-name.is-right { transform: translate(-100%, -50%); }
 .kk-ptag-sub { display: block; font-style: italic; font-size: .62em; letter-spacing: .04em; color: #f3dfae; margin-top: .2em; opacity: 0; transition: opacity 2s ease; }
 .kk-ptag.sub-on .kk-ptag-sub { opacity: 1; }
 /* petals fall from the garland when it is placed */
