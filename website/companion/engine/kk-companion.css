@@ -163,7 +163,7 @@ svg { display: block; }
 .kk-card p:last-child { margin-bottom: 0; }
 
 /* stages sit in the space left of the cards */
-.kk-framestage, .kk-commastage, .kk-tapestage, .kk-portrait, .kk-clawstage, .kk-lyricstage { right: calc(var(--kk-cards-w) + var(--kk-gutter)) !important; }
+.kk-framestage, .kk-commastage, .kk-tapestage, .kk-portrait, .kk-clawstage, .kk-lyricstage, .kk-photostage { right: calc(var(--kk-cards-w) + var(--kk-gutter)) !important; }
 
 /* Journey (preface) */
 .kk-journey { overflow: hidden; }
@@ -314,6 +314,48 @@ svg { display: block; }
 .kk-portrait-mask { width: min(52vh, 38vw); aspect-ratio: 1; clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); background: var(--kk-deep); color: var(--kk-on-deep); display: grid; place-items: center; font-style: italic; }
 .kk-portrait-mask video, .kk-portrait-mask img { width: 100%; height: 100%; object-fit: cover; grid-area: 1 / 1; }
 
+/* ── Photograph: a print that drifts slowly closer; petals, rings and names on cue ── */
+.kk-photostage { display: grid; place-items: center; container-type: size; opacity: var(--in, 0); transform: translateY(calc((1 - var(--in, 0)) * 14px)); }
+.kk-print { margin: 0; background: #fff; padding: clamp(6px, 1.1cqmin, 12px) clamp(6px, 1.1cqmin, 12px) 0; box-shadow: 0 2px 6px rgba(40, 30, 10, .12), 0 18px 40px -18px rgba(40, 30, 10, .35); }
+.kk-print-win { position: relative; overflow: hidden; container-type: inline-size; aspect-ratio: 1600 / 1112;
+  width: min(94cqw, calc((100cqh - 54px) * 1.4388)); background: #2a2230; }
+.kk-print-move { position: absolute; inset: 0; transform: scale(var(--z, 1)); transform-origin: var(--fx) var(--fy); will-change: transform; }
+.kk-print-move img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kk-print figcaption { font-style: italic; color: var(--kk-muted); text-align: center; font-size: clamp(14px, 1.15vw, 17px); line-height: 1.25; padding: .45em .5em .55em; }
+/* a soft pool of light on the one face the picture hides */
+.kk-print-spot { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2.4s ease;
+  background: radial-gradient(circle at var(--fx) var(--fy), transparent 0 11%, rgba(20, 12, 24, .32) 34%, rgba(20, 12, 24, .46)); }
+.is-spot .kk-print-spot { opacity: 1; }
+/* names, as on the back of an old print */
+.kk-ptag { position: absolute; inset: 0; pointer-events: none; }
+.kk-pring { position: absolute; width: calc(var(--r) * 2cqw); margin: calc(var(--r) * -1cqw) 0 0 calc(var(--r) * -1cqw); overflow: visible; }
+.kk-pring circle { fill: none; stroke: #f3dfae; stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.2s cubic-bezier(.6, 0, .3, 1); filter: drop-shadow(0 0 4px rgba(243, 223, 174, .55)); }
+.kk-ptag.on .kk-pring circle { stroke-dashoffset: 0; }
+.kk-ptag-name { position: absolute; margin: 0; white-space: nowrap; color: #fff6df; font-size: clamp(13px, 2.6cqw, 26px); line-height: 1.1; letter-spacing: .02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .7), 0 0 14px rgba(0, 0, 0, .5); opacity: 0; transform: translate(0, calc(-100% + 6px)); transition: opacity 1.4s ease .3s, transform 1.4s ease .3s; }
+.kk-ptag-name.is-right { text-align: right; transform: translate(-100%, calc(-100% + 6px)); }
+.kk-ptag-name.after-ring { transition-delay: 1.4s; }
+.kk-ptag.on .kk-ptag-name { opacity: 1; transform: translate(0, -100%); }
+.kk-ptag.on .kk-ptag-name.is-right { transform: translate(-100%, -100%); }
+.kk-ptag-sub { display: block; font-style: italic; font-size: .62em; letter-spacing: .04em; color: #f3dfae; margin-top: .2em; opacity: 0; transition: opacity 2s ease; }
+.kk-ptag.sub-on .kk-ptag-sub { opacity: 1; }
+/* petals fall from the garland when it is placed */
+.kk-petals { position: absolute; inset: 0; pointer-events: none; }
+.kk-petal { position: absolute; width: calc(1.6cqw * var(--s)); height: calc(1.15cqw * var(--s)); border-radius: 70% 0 70% 0; background: radial-gradient(circle at 30% 30%, #f6a3b4, #c94a69 75%);
+  opacity: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.kk-petal.kk-jasmine { width: calc(1cqw * var(--s)); height: calc(1cqw * var(--s)); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fffdf6, #efe3c8 80%); }
+.is-falling .kk-petal { animation: kk-petal var(--dur) cubic-bezier(.3, .1, .5, 1) var(--del) both; }
+@keyframes kk-petal {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  10% { opacity: .95; }
+  35% { transform: translate(calc(var(--dx) * .45), 22cqw) rotate(calc(var(--rot) * .4)); }
+  70% { transform: translate(calc(var(--dx) * -.15), 44cqw) rotate(calc(var(--rot) * .8)); }
+  85% { opacity: .9; }
+  100% { opacity: 0; transform: translate(var(--dx), 62cqw) rotate(var(--rot)); }
+}
+.kk-has-head .kk-photostage { top: 16.5% !important; bottom: -2% !important; }
+@media (prefers-reduced-motion: reduce) { .kk-print-move { transform: none; } .kk-petals { display: none; } }
+
 /* ── Family tree ───────────────────────────────────────────────────── */
 .kk-tree-head { position: absolute; left: var(--kk-gutter); top: 10vh; max-width: 300px; opacity: var(--head, 0); transform: translateY(calc((1 - var(--head, 0)) * 20px)); z-index: 2; }
 .kk-tree-head h3 { margin: 0 0 .3em; font-weight: 400; font-size: clamp(32px, 3.4vw, 50px); line-height: 1.05; color: var(--kk-deep); }
@@ -397,7 +439,7 @@ svg { display: block; }
 /* ── A listen scene without story cards: the stage and words take the full width ── */
 .kk-no-cards .kk-cards { display: none; }
 .kk-no-cards .kk-framestage, .kk-no-cards .kk-commastage, .kk-no-cards .kk-tapestage, .kk-no-cards .kk-portrait,
-.kk-no-cards .kk-clawstage, .kk-no-cards .kk-lyricstage { right: 0 !important; }
+.kk-no-cards .kk-clawstage, .kk-no-cards .kk-lyricstage, .kk-no-cards .kk-photostage { right: 0 !important; }
 .kk-no-cards .kk-route, .kk-no-cards .kk-chaphead { right: var(--kk-gutter); }
 .kk-no-cards .kk-caption-wrap { width: min(calc(100% - var(--kk-gutter) * 2), 980px); }
 
@@ -435,7 +477,7 @@ svg { display: block; }
   .kk-mute { top: 10px; right: 10px; height: 36px; }
   .kk-mute-label { display: none; }
   .kk-mute { padding: 0 4px 0 6px; }
-  .kk-framestage, .kk-commastage, .kk-tapestage, .kk-portrait, .kk-clawstage, .kk-lyricstage { right: 0 !important; }
+  .kk-framestage, .kk-commastage, .kk-tapestage, .kk-portrait, .kk-clawstage, .kk-lyricstage, .kk-photostage { right: 0 !important; }
   .kk-route { right: 16px; font-size: 10px; gap: 8px; top: 4%; }
   .kk-route span:last-child { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; }
   .kk-darj { top: 12%; }
@@ -467,6 +509,7 @@ svg { display: block; }
   .kk-listen .kk-route { display: none; }                 /* no room for the route line on a phone */
   .kk-listen.kk-has-head .kk-darj { top: 76px; font-size: 50px; }
   .kk-listen.kk-has-head .kk-framestage { top: 66px !important; bottom: 6px !important; }
+  .kk-listen.kk-has-head .kk-photostage { top: 64px !important; bottom: 4px !important; }
   .kk-listen.kk-has-head .kk-visual { height: 53%; }       /* a bit more room for the picture; the words scroll */
   .kk-listen.kk-has-head .kk-caption-wrap { top: 54.5%; }
   .kk-framestage { --hexw: min(calc(60svh - 92px), 84vw); }

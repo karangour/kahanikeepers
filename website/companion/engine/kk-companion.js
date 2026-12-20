@@ -529,7 +529,7 @@
     const s = el('section', 'kk-scene kk-prose');
     s.innerHTML = `<div class="kk-sticky"><div class="kk-col">
       ${sc.kicker ? `<p class="kk-kicker kk-reveal">${esc(sc.kicker)}</p>` : ''}
-      ${sc.body.map((p, i) => `<p class="kk-reveal${i === 0 ? ' kk-dropcap' : ''}" style="--d:${i + 1}">${p}</p>`).join('')}
+      ${sc.body.map((p, i) => `<p class="kk-reveal${i === 0 && sc.dropcap !== false ? ' kk-dropcap' : ''}" style="--d:${i + 1}">${p}</p>`).join('')}
       <div class="kk-fleuron kk-reveal" style="--d:${sc.body.length + 1}">${O.fleuron()}</div></div></div>`;
     return { el: s, steps: 1, update() {} };
   };
@@ -821,6 +821,58 @@
         const a = (st.time * 140) % 360;
         rl.setAttribute('transform', `rotate(${a.toFixed(1)} 110 110)`);
         rr.setAttribute('transform', `rotate(${a.toFixed(1)} 210 110)`);
+      },
+    };
+  };
+
+  // A real photograph as a print. It drifts slowly closer to `focus` the whole time you're on it
+  // (the picture itself is never altered). `petals` names a cue mark: flower petals fall from
+  // `petalsFrom` when it is spoken. `tags` point at people: a ring and/or a name appear at a cue
+  // mark, and a tag's `sub` line can wait for a later mark (`subMark`).
+  STAGES.photo = (v, cfg) => {
+    const [fx, fy] = cfg.focus || [50, 50];
+    const [px, py] = cfg.petalsFrom || [fx, fy];
+    let seed = 11; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const petals = cfg.petals ? Array.from({ length: 34 }, (_, i) => {
+      const jas = i % 4 === 3; // a few white jasmine buds among the rose petals
+      return `<i class="kk-petal${jas ? ' kk-jasmine' : ''}" style="left:${(px + (rnd() - .5) * 16).toFixed(1)}%;top:${(py + (rnd() - .5) * 8).toFixed(1)}%;` +
+        `--dx:${((rnd() - .5) * 26).toFixed(1)}cqw;--rot:${Math.round(rnd() * 540 - 270)}deg;--dur:${(4.2 + rnd() * 3.2).toFixed(2)}s;--del:${(rnd() * 3.4).toFixed(2)}s;--s:${(.7 + rnd() * .7).toFixed(2)}"></i>`;
+    }).join('') : '';
+    // A tag is a ring at (x, y) and/or a name. The name sits at (nameX, nameY) if given (its bottom
+    // edge; align: 'right' ends it there), otherwise just above and right of the ring or the point.
+    const AR = 1600 / 1112; // the window's width over height: turns ring sizes into heights
+    const tags = (cfg.tags || []).map((t) => {
+      const r = t.ring || 0;
+      const nx = t.nameX ?? (t.x + r * 0.72), ny = t.nameY ?? (t.y - r * AR * 0.72);
+      return `<div class="kk-ptag">
+        ${r ? `<svg class="kk-pring" viewBox="0 0 100 100" aria-hidden="true" style="left:${t.x}%;top:${t.y}%;--r:${r}"><circle cx="50" cy="50" r="47" pathLength="1"/></svg>` : ''}
+        <p class="kk-ptag-name${t.align === 'right' ? ' is-right' : ''}${r ? ' after-ring' : ''}" style="left:${nx}%;top:${ny}%">${esc(t.label)}${t.sub ? `<span class="kk-ptag-sub">${esc(t.sub)}</span>` : ''}</p>
+      </div>`;
+    }).join('');
+    v.innerHTML = `<div class="kk-photostage">
+      <figure class="kk-print">
+        <div class="kk-print-win" style="--fx:${fx}%;--fy:${fy}%">
+          <div class="kk-print-move">
+            <img src="${esc(cfg.src)}" alt="${esc(cfg.alt || cfg.caption || '')}" draggable="false">
+            <div class="kk-print-spot"></div>
+            ${tags}
+          </div>
+          <div class="kk-petals" aria-hidden="true">${petals}</div>
+        </div>
+        ${cfg.caption ? `<figcaption>${esc(cfg.caption)}</figcaption>` : ''}
+      </figure>
+    </div>`;
+    const r = v.firstElementChild, tagEls = [...r.querySelectorAll('.kk-ptag')];
+    const zoom = cfg.zoom || 1.14, over = cfg.zoomOver || 48;
+    return {
+      update(st) {
+        setVars(r, { in: ease(seg(st.since, 0, 1.4)), z: 1 + (zoom - 1) * ease(seg(st.since, 0, over)) });
+        if (cfg.petals) r.classList.toggle('is-falling', st.mark(cfg.petals));
+        (cfg.tags || []).forEach((t, i) => {
+          tagEls[i].classList.toggle('on', !t.mark || st.mark(t.mark));
+          tagEls[i].classList.toggle('sub-on', !t.subMark || st.mark(t.subMark));
+        });
+        if (cfg.spot) r.classList.toggle('is-spot', st.mark(cfg.spot));
       },
     };
   };

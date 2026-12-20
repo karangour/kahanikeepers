@@ -51,7 +51,7 @@ Leave out `number` and set `label: 'Preface'` for a preface or epilogue.
 | `type` | What it does | Key fields |
 | --- | --- | --- |
 | `listen` | Full-screen stage + captions; story cards loop on their own; its clip plays while you're on it | `piece`, `title`, `media`, `stage`, `cards`, `transcript` |
-| `prose` | A short column of companion text with a drop cap | `kicker`, `body[]` |
+| `prose` | A short column of companion text with a drop cap (`dropcap: false` for none) | `kicker`, `body[]` |
 | `tree` | Family tree that grows as you scroll | `nodes[]` with `id`, `label` ("A & B" for couples), `parents[]` |
 | `accordion` | Gold panels unfold like a fold-out page, then a card | `kicker`, `heading`, `body[]`, `quote`, `quoteBy` |
 
@@ -75,6 +75,7 @@ Words light up across each cue (`music` and `note` cues show whole). A `mark` ca
 | `comma` | The book's great green comma with a quote; optional counter | `quote`, `quoteSub`, `quoteAt`, `counter{ from, to, count, label }` |
 | `cassette` | Cassettes whose reels turn and tape winds with the clip | `tapes[{ label, sub }]`, `flower` |
 | `portrait` | Video inside a hexagon mask (for video pieces) | `poster` |
+| `photo` | A real photograph as a print that drifts slowly closer; petals fall and names appear on cue (the picture itself is never altered) | `src`, `caption`, `focus[x, y]`, `zoom`, `petals` (a cue `mark`), `petalsFrom[x, y]`, `spot` (a `mark`), `tags[{ label, sub, x, y, ring, mark, subMark, nameX, nameY, align }]` (all positions in % of the picture) |
 
 ### Adding a one-off stage for a book
 Load a small script after `kk-companion.js`:

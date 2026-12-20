@@ -128,8 +128,62 @@ window.KK_BOOK = {
     },
 
     /* ── CHAPTER TWO ─────────────────────────────────────────────────── */
+    // The video for this chapter is still being made: a page that says so holds its place.
     {
       id: 'ch2',
+      number: 'Two',
+      scenes: [
+        { type: 'prose', kicker: 'Coming soon', dropcap: false, body: ['This chapter’s film is still being made. It will appear here soon.'] },
+      ],
+    },
+
+    /* ── CHAPTER THREE ───────────────────────────────────────────────── */
+    {
+      id: 'ch3',
+      number: 'Three',
+      title: 'A garland for\nSivaji Ganesan',
+      intro: 'Around 1974-75, at a felicitation organised by Novel Creations.',
+      scenes: [
+        {
+          type: 'listen',
+          piece: 3,
+          title: 'A garland for Sivaji Ganesan',
+          media: {
+            kind: 'audio', type: 'speech', src: 'media/03-sivaji.mp3', duration: 38.9,
+            speaker: 'Anand', source: 'Interview', status: 'have',
+          },
+          stage: {
+            type: 'photo',
+            src: 'media/03-sivaji.jpg',
+            caption: 'Anand garlands the actor Sivaji Ganesan, around 1974-75.',
+            alt: 'Anand, in white, lowers a garland of roses over Sivaji Ganesan, whose face is hidden behind the flowers and his raised arm.',
+            focus: [66.9, 37.8],   // where the picture slowly closes in: the hidden face
+            zoom: 1.16,
+            petals: 'garland', petalsFrom: [70, 29],
+            spot: 'sivaji',
+            tags: [
+              { label: 'Anand', x: 31, y: 20, mark: 'garland' },
+              { label: 'Sivaji Ganesan', sub: 'The one face the camera missed', x: 66.9, y: 37.8, ring: 7.6, nameX: 91.5, nameY: 26, align: 'right', mark: 'sivaji', subMark: 'missed' },
+            ],
+          },
+          transcript: [
+            { t: 0.0, text: 'We were running a drama troupe called Novel Creations.', w: [0,0.48,0.66,1.02,1.8,2.28,2.66,3.02,3.5] },
+            { t: 5.24, text: 'Novel Creations was actually started by one S.R. Chander,', w: [5.24,5.4,5.9,6.2,6.7,7.42,7.94,8.3,9.5] },
+            { t: 9.8, text: 'and actually he was interested in getting closer to Sivaji Ganesan.', w: [9.8,10.68,11.72,11.96,12.18,12.6,12.84,13.12,13.7,14.12,14.6] },
+            { t: 15.74, text: 'So he has arranged this meeting, and he wanted to felicitate Sivaji Ganesan in one of the functions.', w: [15.74,15.94,16.18,16.36,16.7,17.04,17.4,17.72,17.94,18.16,18.4,19.44,20.04,20.92,21.24,21.44,21.58,21.96] },
+            { t: 22.78, text: 'Sivaji Ganesan presided over there.', w: [22.78,23.1,23.5,23.84,24.18], mark: 'sivaji' },
+            { t: 24.78, text: 'I was asked to garland him.', w: [24.78,24.98,25.18,25.42,25.68,26.0], mark: 'garland' },
+            { t: 26.3, text: 'My friend S.R. Chander just announced, with all enthusiasm,', w: [26.3,26.62,26.98,27.44,27.84,28.32,28.68,28.96,29.36] },
+            { t: 31.34, text: '“I am having around 500-600 of my followers with me, and we as a whole will join Sivaji Ganesan.”', w: [31.34,31.36,31.46,31.7,31.96,32.7,33.06,33.28,33.76,34.16,34.48,34.96,35.22,35.4,35.52,35.76,36.0,36.32,37.0] },
+            { t: 37.34, text: 'We are all happy about it.', w: [37.34,37.44,37.5,37.66,38.02,38.32], mark: 'missed' },
+          ],
+        },
+      ],
+    },
+
+    /* ── Stand-ins from the first draft (hidden): the cheetah and the songs, kept for later ── */
+    {
+      id: 'standin-cheetah',
       draft: true, // stand-in audio: hidden until the real clip is in
       number: 'Two',
       title: 'The Siruthai and\nthe Kavacham',
@@ -181,9 +235,8 @@ window.KK_BOOK = {
       ],
     },
 
-    /* ── CHAPTER THREE ───────────────────────────────────────────────── */
     {
-      id: 'ch3',
+      id: 'standin-songs',
       draft: true, // stand-in audio: hidden until the real clip is in
       number: 'Three',
       title: 'Songs recorded\nin my heart',
