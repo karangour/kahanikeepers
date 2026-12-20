@@ -75,7 +75,7 @@ Words light up across each cue (`music` and `note` cues show whole). A `mark` ca
 | `comma` | The book's great green comma with a quote; optional counter | `quote`, `quoteSub`, `quoteAt`, `counter{ from, to, count, label }` |
 | `cassette` | Cassettes whose reels turn and tape winds with the clip | `tapes[{ label, sub }]`, `flower` |
 | `portrait` | Video inside a hexagon mask (for video pieces) | `poster` |
-| `photo` | A real photograph as a print that drifts slowly closer; petals fall and names appear on cue (the picture itself is never altered) | `src`, `caption`, `focus[x, y]`, `zoom`, `petals` (a cue `mark`), `petalsFrom[x, y]`, `spot` (a `mark`), `tags[{ label, sub, x, y, ring, mark, subMark, nameX, nameY, align }]` (all positions in % of the picture) |
+| `photo` | A real photograph as a print that drifts slowly closer, or a film made from it (`video`, played in step with the clip); petals fall and names appear on cue | `src` or `video` + `poster`, `aspect[w, h]`, `move` (the camera move the film was made with, so names ride along; each tag then has a depth `z`), `focusZ`, `caption`, `focus[x, y]`, `zoom`, `petals` (a cue `mark`), `petalsFrom[x, y]`, `spot` (a `mark`), `tags[{ label, sub, x, y, ring, mark, subMark, nameX, nameY, align }]` (all positions in % of the picture) |
 
 ### Adding a one-off stage for a book
 Load a small script after `kk-companion.js`:

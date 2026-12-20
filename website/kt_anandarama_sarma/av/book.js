@@ -154,16 +154,18 @@ window.KK_BOOK = {
           },
           stage: {
             type: 'photo',
-            src: 'media/03-sivaji.jpg',
+            video: 'media/03-sivaji.mp4',          // the photo as a slow layered push-in, made to the clip's length
+            poster: 'media/03-sivaji-poster.jpg',
+            aspect: [16, 9],
+            move: { x: 66, y: 36, far: 0.03, near: 0.24, drift: 2, from: 0.15 },   // the camera move it was made with
             caption: 'Anand garlands the actor Sivaji Ganesan, around 1974-75.',
             alt: 'Anand, in white, lowers a garland of roses over Sivaji Ganesan, whose face is hidden behind the flowers and his raised arm.',
-            focus: [66.9, 37.8],   // where the picture slowly closes in: the hidden face
-            zoom: 1.16,
-            petals: 'garland', petalsFrom: [70, 29],
+            focus: [67, 39], focusZ: 0.76,         // the hidden face
+            petals: 'garland', petalsFrom: [70, 27],
             spot: 'sivaji',
             tags: [
-              { label: 'Anand', x: 31, y: 20, mark: 'garland' },
-              { label: 'Sivaji Ganesan', sub: 'The one face the camera missed', x: 66.9, y: 37.8, ring: 7.6, nameX: 91.5, nameY: 26, align: 'right', mark: 'sivaji', subMark: 'missed' },
+              { label: 'Anand', x: 33, y: 15, z: 0.59, mark: 'garland' },
+              { label: 'Sivaji Ganesan', sub: 'The one face the camera missed', x: 67, y: 39, z: 0.76, ring: 7, nameX: 88, nameY: 21.5, align: 'right', mark: 'sivaji', subMark: 'missed' },
             ],
           },
           transcript: [

@@ -317,10 +317,10 @@ svg { display: block; }
 /* ── Photograph: a print that drifts slowly closer; petals, rings and names on cue ── */
 .kk-photostage { display: grid; place-items: center; container-type: size; opacity: var(--in, 0); transform: translateY(calc((1 - var(--in, 0)) * 14px)); }
 .kk-print { margin: 0; background: #fff; padding: clamp(6px, 1.1cqmin, 12px) clamp(6px, 1.1cqmin, 12px) 0; box-shadow: 0 2px 6px rgba(40, 30, 10, .12), 0 18px 40px -18px rgba(40, 30, 10, .35); }
-.kk-print-win { position: relative; overflow: hidden; container-type: inline-size; aspect-ratio: 1600 / 1112;
-  width: min(94cqw, calc((100cqh - 54px) * 1.4388)); background: #2a2230; }
+.kk-print-win { position: relative; overflow: hidden; container-type: inline-size; aspect-ratio: var(--ar, 1600 / 1112);
+  width: min(94cqw, calc((100cqh - 54px) * var(--arn, 1.4388))); background: #2a2230; }
 .kk-print-move { position: absolute; inset: 0; transform: scale(var(--z, 1)); transform-origin: var(--fx) var(--fy); will-change: transform; }
-.kk-print-move img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kk-print-move img, .kk-print-move video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .kk-print figcaption { font-style: italic; color: var(--kk-muted); text-align: center; font-size: clamp(14px, 1.15vw, 17px); line-height: 1.25; padding: .45em .5em .55em; }
 /* a soft pool of light on the one face the picture hides */
 .kk-print-spot { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2.4s ease;
@@ -332,7 +332,7 @@ svg { display: block; }
 .kk-pring circle { fill: none; stroke: #f3dfae; stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.2s cubic-bezier(.6, 0, .3, 1); filter: drop-shadow(0 0 4px rgba(243, 223, 174, .55)); }
 .kk-ptag.on .kk-pring circle { stroke-dashoffset: 0; }
 .kk-ptag-name { position: absolute; margin: 0; white-space: nowrap; color: #fff6df; font-size: clamp(13px, 2.6cqw, 26px); line-height: 1.1; letter-spacing: .02em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .7), 0 0 14px rgba(0, 0, 0, .5); opacity: 0; transform: translate(0, calc(-100% + 6px)); transition: opacity 1.4s ease .3s, transform 1.4s ease .3s; }
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 8px rgba(0, 0, 0, .7), 0 0 22px rgba(0, 0, 0, .55); opacity: 0; transform: translate(0, calc(-100% + 6px)); transition: opacity 1.4s ease .3s, transform 1.4s ease .3s; }
 .kk-ptag-name.is-right { text-align: right; transform: translate(-100%, calc(-100% + 6px)); }
 .kk-ptag-name.after-ring { transition-delay: 1.4s; }
 .kk-ptag.on .kk-ptag-name { opacity: 1; transform: translate(0, -100%); }

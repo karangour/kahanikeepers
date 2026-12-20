@@ -840,7 +840,8 @@
     }).join('') : '';
     // A tag is a ring at (x, y) and/or a name. The name sits at (nameX, nameY) if given (its bottom
     // edge; align: 'right' ends it there), otherwise just above and right of the ring or the point.
-    const AR = 1600 / 1112; // the window's width over height: turns ring sizes into heights
+    const [aw, ah] = cfg.aspect || [1600, 1112];
+    const AR = aw / ah; // the window's width over height: turns ring sizes into heights
     const tags = (cfg.tags || []).map((t) => {
       const r = t.ring || 0;
       const nx = t.nameX ?? (t.x + r * 0.72), ny = t.nameY ?? (t.y - r * AR * 0.72);
@@ -851,9 +852,11 @@
     }).join('');
     v.innerHTML = `<div class="kk-photostage">
       <figure class="kk-print">
-        <div class="kk-print-win" style="--fx:${fx}%;--fy:${fy}%">
+        <div class="kk-print-win" style="--fx:${fx}%;--fy:${fy}%;--ar:${aw} / ${ah};--arn:${AR.toFixed(4)}">
           <div class="kk-print-move">
-            <img src="${esc(cfg.src)}" alt="${esc(cfg.alt || cfg.caption || '')}" draggable="false">
+            ${cfg.video
+              ? `<video src="${esc(cfg.video)}"${cfg.poster ? ` poster="${esc(cfg.poster)}"` : ''} muted playsinline preload="auto" disablepictureinpicture aria-label="${esc(cfg.alt || cfg.caption || '')}"></video>`
+              : `<img src="${esc(cfg.src)}" alt="${esc(cfg.alt || cfg.caption || '')}" draggable="false">`}
             <div class="kk-print-spot"></div>
             ${tags}
           </div>
@@ -863,10 +866,48 @@
       </figure>
     </div>`;
     const r = v.firstElementChild, tagEls = [...r.querySelectorAll('.kk-ptag')];
-    const zoom = cfg.zoom || 1.14, over = cfg.zoomOver || 48;
+    const win = r.querySelector('.kk-print-win'), vid = r.querySelector('video');
+    const zoom = cfg.video ? 1 : (cfg.zoom || 1.14), over = cfg.zoomOver || 48;
+    // A video made with a layered camera move (cfg.move): names and rings ride along with the person they
+    // mark. The same sums as the render: things at depth z (0 far, 1 near) grow by far + (near - far) * z
+    // around (x, y) and slide left by drift * (z - from), all in % of the picture, eased over the clip.
+    const mv = cfg.move;
+    const camAt = (time, dur) => {
+      if (!mv || RM) return 0;
+      const f = clamp(time / dur), sm = f * f * f * (f * (f * 6 - 15) + 10);
+      return 0.3 * f + 0.7 * sm;
+    };
+    const place = (x, y, z, T) => {
+      if (!mv) return [x, y, 1];
+      const s = 1 + T * (mv.far + mv.near * (z ?? 0.5));
+      return [mv.x + (x - mv.x) * s - T * mv.drift * ((z ?? 0.5) - mv.from), mv.y + (y - mv.y) * s, s];
+    };
+    const rings = tagEls.map((el) => el.querySelector('.kk-pring')), names = tagEls.map((el) => el.querySelector('.kk-ptag-name'));
     return {
       update(st) {
         setVars(r, { in: ease(seg(st.since, 0, 1.4)), z: 1 + (zoom - 1) * ease(seg(st.since, 0, over)) });
+        if (vid) { // the film follows the voice: it plays, pauses and seeks with the clip
+          const tt = Math.min(st.time, (vid.duration || st.dur) - 0.05);
+          if (st.playing && !RM) {
+            if (vid.paused) vid.play().catch(() => {});
+            if (Math.abs(vid.currentTime - tt) > 0.3) vid.currentTime = tt;
+          } else {
+            if (!vid.paused) vid.pause();
+            if (!RM && vid.readyState > 0 && Math.abs(vid.currentTime - tt) > 0.05) vid.currentTime = tt;
+          }
+        }
+        if (mv) {
+          const T = camAt(st.time, st.dur);
+          (cfg.tags || []).forEach((t, i) => {
+            const r0 = t.ring || 0;
+            const [x, y, s] = place(t.x, t.y, t.z, T);
+            if (rings[i]) { rings[i].style.left = `${x}%`; rings[i].style.top = `${y}%`; rings[i].style.setProperty('--r', r0 * s); }
+            const [nx, ny] = place(t.nameX ?? (t.x + r0 * 0.72), t.nameY ?? (t.y - r0 * AR * 0.72), t.z, T);
+            names[i].style.left = `${nx}%`; names[i].style.top = `${ny}%`;
+          });
+          const [sx, sy] = place(fx, fy, cfg.focusZ, T);
+          win.style.setProperty('--fx', `${sx}%`); win.style.setProperty('--fy', `${sy}%`);
+        }
         if (cfg.petals) r.classList.toggle('is-falling', st.mark(cfg.petals));
         (cfg.tags || []).forEach((t, i) => {
           tagEls[i].classList.toggle('on', !t.mark || st.mark(t.mark));
