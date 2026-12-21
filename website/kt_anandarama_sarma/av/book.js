@@ -16,6 +16,9 @@ window.KK_BOOK = {
     pageTitle: 'KTA Sarma · An audio-visual companion',
       },
 
+  // The K in the top-right corner goes back to this book's home page (the book and this companion).
+  home: { href: '../', logo: '../book/img/k.png', label: 'Kahani Keepers: this book\'s home' },
+
   // Captions: 'full' writes the whole transcript out in grey and darkens each word as it is
   // spoken; 'line' shows one sentence at a time. A scene can override it with its own `captions`.
   captions: 'full',

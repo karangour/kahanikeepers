@@ -980,6 +980,16 @@
     const mute = el('button', 'kk-mute');
     mute.innerHTML = '<span class="kk-mute-label"></span><span class="kk-mute-icon"></span><span class="kk-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
     document.body.append(bar, rail, mute);
+    // `home`: a logo button in the top-right corner back to the book's landing page (as in the
+    // digital book); the sound button then sits just below it.
+    if (BOOK.home) {
+      const h = el('a', 'kk-home');
+      h.href = BOOK.home.href || '../';
+      h.innerHTML = BOOK.home.logo ? `<img src="${esc(BOOK.home.logo)}" alt="" draggable="false">` : 'K';
+      h.setAttribute('aria-label', BOOK.home.label || 'Back to the home page'); h.title = BOOK.home.label || 'Back to the home page';
+      h.addEventListener('click', (e) => e.stopPropagation());
+      document.body.append(h); document.documentElement.classList.add('kk-has-home');
+    }
     mute.addEventListener('click', (e) => {
       e.stopPropagation();
       // If no sound is actually coming out yet, a tap always turns it on (never off).

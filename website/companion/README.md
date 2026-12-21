@@ -25,6 +25,8 @@ Each book lives at its own address, e.g. ../kt_anandarama_sarma/av/:
 
 It publishes with the main site at that address. Mark an unfinished chapter `draft: true` to keep it off the page.
 
+`home: { href, logo, label }` adds a logo button in the top-right corner back to the book's landing page (the sound button moves below it).
+
 ## Theme
 
 | Key | Used for |
