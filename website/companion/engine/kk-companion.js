@@ -704,8 +704,8 @@
       <div class="kk-layer kk-l-mid kk-cool-only" style="background-image:${O.treeTile('pine', '#4f6e5d', 13, 900, 300)}"></div>
       <div class="kk-mist"></div>
       <div class="kk-road"><div class="kk-road-line"></div></div>
+      <div class="kk-layer kk-l-near" style="background-image:${O.treeTile('grass', t.deep, 17, 900, 60)}"></div> <!-- the far roadside: behind the jeep -->
       <div class="kk-jeep">${O.jeep()}</div>
-      <div class="kk-layer kk-l-near" style="background-image:${O.treeTile('grass', t.deep, 17, 900, 60)}"></div>
       <div class="kk-route"><span>${esc(cfg.from)}</span><div class="kk-route-track"><i></i></div><span>${esc(cfg.to)} · ${esc(cfg.distance)}</span></div>
       <p class="kk-darj">Darjeeling</p>
     </div>`;
