@@ -61,8 +61,8 @@ Leave out `number` and set `label: 'Preface'` for a preface or epilogue.
 `duration` is only used until the real file loads. If a file is missing, the page keeps time on its own so captions and animation still run.
 
 ### `transcript`
-`[{ t: seconds, text, style?: 'voice' | 'music' | 'note', mark?: 'name' }]`
-Words light up across each cue (`music` and `note` cues show whole). A `mark` can trigger a stage effect (the journey stage uses `mark: 'cool'`).
+`[{ t: seconds, text, w?: [word start times], style?: 'voice' | 'music' | 'note', mark?: 'name', fill?: true }]`
+Words light up across each cue (`music` and `note` cues show whole). With `fill: true` the cue fills with red, left to right, until the next cue (used over a long silence). A `mark` can trigger a stage effect (the journey stage uses `mark: 'cool'`).
 
 ### Stages (`listen.stage.type`)
 

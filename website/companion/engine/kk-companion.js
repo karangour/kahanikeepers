@@ -320,6 +320,7 @@
   //  'full': the whole transcript written out in grey; words darken as they are spoken
   //           and the text glides up to keep the voice in view.
   // A cue's `w` holds each word's start time (seconds); without it the timing is estimated.
+  // `fill: true` makes a cue fill with colour, left to right, until the next cue begins.
   function buildCaptions(box, transcript, full) {
     let host = box;
     if (full) { box.classList.add('kk-caption-full'); host = el('p', 'kk-flow'); box.append(host); }
@@ -327,7 +328,8 @@
       const p = el(full ? 'span' : 'p', 'kk-cue' + (c.style ? ' kk-cue-' + c.style : ''));
       p.innerHTML = esc(c.text).split(/\s+/).map((w) => `<span>${w}</span>`).join(' ');
       if (full) host.append(p, ' '); else host.append(p);
-      return { t: c.t, w: c.w, mark: c.mark, whole: c.style === 'music' || c.style === 'note', el: p, words: [...p.children], lit: -1, state: '' };
+      if (c.fill) p.classList.add('kk-cue-fill');
+      return { t: c.t, w: c.w, mark: c.mark, fill: !!c.fill, whole: !!c.fill || c.style === 'music' || c.style === 'note', el: p, words: [...p.children], lit: -1, state: '' };
     });
     cues.full = full; cues.box = box; cues.flow = full ? host : null; cues.y = 0;
     return cues;
@@ -352,6 +354,11 @@
         }
       }
       if (cues.full && i > idx) lit = 0;
+      if (c.fill) { // `fill`: colour pours through the words over the cue's whole length (e.g. a silence)
+        const next = cues[i + 1] ? cues[i + 1].t : dur;
+        const f = i < idx ? 1 : i > idx ? 0 : clamp((time - c.t) / Math.max(0.5, next - c.t));
+        if (Math.abs(f - (c.f ?? -1)) > 0.002) { c.el.style.setProperty('--fill', f.toFixed(4)); c.f = f; }
+      }
       if (lit !== c.lit) { c.words.forEach((w, j) => w.classList.toggle('lit', j < lit)); c.lit = lit; }
       if (lit > 0) last = c.words[lit - 1];
     });

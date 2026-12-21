@@ -148,8 +148,8 @@ window.KK_BOOK = {
             video: 'media/02-first-song.mp4',      // the Zoom recording, cropped to 4:3 (no name tag), played in step with his voice
             poster: 'media/02-first-song-poster.jpg',
             aspect: [4, 3],
-            caption: 'Anand sings the song, recorded over Zoom.',
-            alt: 'Anand, in a white shirt, talking and singing to the camera on a video call.',
+            caption: 'Anand recites the poem in Tamil, recorded over Zoom.',
+            alt: 'Anand, in a white shirt, talking and reciting to the camera on a video call.',
           },
           transcript: [
             { t: 0.0, text: 'My youngest sister was studying in a school which is just opposite to my house.', w: [0,0.28,0.88,1.84,2.52,2.9,3.12,3.24,3.48,3.72,3.86,4.08,4.52,4.76,4.92] },
@@ -157,8 +157,8 @@ window.KK_BOOK = {
             { t: 9.56, text: 'That is the incident on which I have sung.', w: [9.56,10.02,10.44,10.58,11.04,11.32,11.52,11.72,11.88] },
             { t: 12.18, text: 'That may be the very first song, which is not recorded anywhere, but is recorded in my heart.', w: [12.18,12.42,12.6,12.8,13.06,13.36,13.62,14.06,14.72,14.98,15.3,15.82,16.38,16.94,17.12,17.62,17.9,18.22] },
             { t: 18.56, text: 'Now I’m going to sing that song.', w: [18.56,18.88,19.06,19.18,19.32,19.54,19.74] },
-            { t: 25.1, text: '(Anand gets emotional.)', style: 'note' },
-            { t: 38.2, text: '♪ Anand sings the song ♪', style: 'music' },
+            { t: 25.1, text: '(Anand gets emotional.)', style: 'note', fill: true },   // red pours through it over the silence
+            { t: 38.2, text: '♪ Anand recites the poem in Tamil ♪', style: 'music' },
             { t: 62.1, text: 'I don’t know whether you got the meaning.', w: [62.1,62.86,63.62,63.76,63.9,64.08,64.48,64.78] },
             { t: 68.16, text: 'To go home, the school bell is ringing. To go home, to go play with the friends.', w: [68.16,68.36,68.64,69.6,69.66,70.12,70.78,70.94,71.64,71.82,71.94,72.44,72.74,72.9,74.04,78.24,78.5], style: 'voice' },
             { t: 82.24, text: 'My mother, to see me with love, she is waiting at the entrance of the house, for me coming from the school.', w: [82.24,83.0,84.1,84.14,84.56,85.02,85.72,86.74,86.94,87.08,87.48,87.76,88.04,88.54,88.78,88.92,89.26,89.74,89.96,90.26,91.0,91.16], style: 'voice' },

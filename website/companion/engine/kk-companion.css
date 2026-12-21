@@ -144,6 +144,9 @@ svg { display: block; }
 .kk-cue-voice { font-style: italic; color: var(--kk-deep); font-size: 1.12em; }
 .kk-cue-music { font-style: italic; color: var(--kk-accent); }
 .kk-cue-note { font-style: italic; color: var(--kk-muted); font-size: .9em; }
+.kk-cue-fill { --fill: 0; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #a3242b calc(var(--fill) * 115% - 15%), var(--kk-muted) calc(var(--fill) * 115%)); }
+.kk-cue-fill span { color: transparent; }
 
 /* cards: rise from below, drift slowly while you read, leave upward on the next scroll */
 .kk-cards { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
