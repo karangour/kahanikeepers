@@ -2,35 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>KTA Sarma · An audio-visual companion</title>
-  <meta name="description" content="The real voices from the interviews behind the book K.T. Anandarama Sarma, brought to life in sound and motion.">
-  <link rel="icon" href="/favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <title>K.T. Anantharama Sarma · Kahani Keepers</title>
+  <!-- old spelling of this address: send visitors to the new one -->
+  <link rel="canonical" href="https://www.kahanikeepers.com/kt_anantharama_sarma/av/">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="refresh" content="0; url=/kt_anantharama_sarma/av/">
+  <script>location.replace('/kt_anantharama_sarma/av/' + location.search + location.hash);</script>
 </head>
-<body>
-  <main id="kk-app"></main>
-  <noscript><p style="padding:2em;text-align:center">This audio-visual companion needs JavaScript to play.</p></noscript>
-
-  <!-- Loads the styles, then the engine and this book's content. The ?v= changes every minute,
-       so phones always get the latest version instead of an old saved copy. -->
-  <script>
-    (function () {
-      var v = Math.floor(Date.now() / 60000);
-      var scripts = ['/companion/engine/kk-ornaments.js', 'book.js', '/companion/engine/kk-companion.js'];
-      function run() {
-        scripts.forEach(function (src) {
-          var s = document.createElement('script');
-          s.src = src + '?v=' + v; s.async = false;
-          document.body.appendChild(s);
-        });
-      }
-      var css = document.createElement('link');
-      css.rel = 'stylesheet'; css.href = '/companion/engine/kk-companion.css?v=' + v;
-      css.onload = css.onerror = run;
-      document.head.appendChild(css);
-    })();
-  </script>
-</body>
+<body><p><a href="/kt_anantharama_sarma/av/">Continue to K.T. Anantharama Sarma</a></p></body>
 </html>

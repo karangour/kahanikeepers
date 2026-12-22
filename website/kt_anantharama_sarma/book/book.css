@@ -1,4 +1,4 @@
-/* K.T. Anandarama Sarma · digital book
+/* K.T. Anantharama Sarma · digital book
  * Pages are laid out by book.js into fixed page boxes. Sizes come from CSS variables
  * that the script sets: --pw / --ph (page size), --fs (body type size), --padx / --padt / --padb. */
 :root {

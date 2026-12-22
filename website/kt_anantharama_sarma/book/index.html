@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>K.T. Anantharama Sarma · The digital book</title>
+  <meta name="description" content="The Kahani Keepers book K.T. Anantharama Sarma, to read page by page on any screen, with its cards, family trees and photographs.">
+  <meta name="theme-color" content="#1f3d2b">
+  <link rel="icon" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+</head>
+<body>
+  <noscript><p style="padding:2em;text-align:center">This digital book needs JavaScript to turn its pages.</p></noscript>
+
+  <!-- Loads the styles, then the book's content and the reader. The ?v= changes every minute,
+       so phones always get the latest version instead of an old saved copy. -->
+  <script>
+    (function () {
+      var v = Math.floor(Date.now() / 60000);
+      var scripts = ['book-data.js', 'book.js'];
+      function run() {
+        scripts.forEach(function (src) {
+          var s = document.createElement('script');
+          s.src = src + '?v=' + v; s.async = false;
+          document.body.appendChild(s);
+        });
+      }
+      var css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = 'book.css?v=' + v;
+      css.onload = css.onerror = run;
+      document.head.appendChild(css);
+    })();
+  </script>
+</body>
+</html>

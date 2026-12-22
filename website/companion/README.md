@@ -10,7 +10,7 @@ companion/
     kk-ornaments.js        vine band, hex frames, comma, cassette, tree tiles
   sound/                   shared by every book
     bed-1.mp3 … bed-3.mp3  background music pool
-Each book lives at its own address, e.g. ../kt_anandarama_sarma/av/:
+Each book lives at its own address, e.g. ../kt_anantharama_sarma/av/:
     index.html             copy as-is (loads the engine from /companion/engine/)
     book.js                ← all content, colours and fonts
     media/                 ← the clips (see media/README.md)
@@ -18,7 +18,7 @@ Each book lives at its own address, e.g. ../kt_anandarama_sarma/av/:
 
 ## New book in four steps
 
-1. Copy `kt_anandarama_sarma/av/` to the new book's address, e.g. `<family-name>/av/`.
+1. Copy `kt_anantharama_sarma/av/` to the new book's address, e.g. `<family-name>/av/`.
 2. In `book.js`, change `theme` (colours and two Google Fonts) to match the book's InDesign file.
 3. Replace `chapters` with the new book's pieces: scene types are listed below.
 4. Drop clips into `media/`, named to match each `media.src`.
@@ -130,4 +130,4 @@ All of these are stand-ins: replace them with real files of the same names.
 ```bash
 python3 -m http.server 8123 --directory website
 ```
-Then open http://localhost:8123/kt_anandarama_sarma/av/
+Then open http://localhost:8123/kt_anantharama_sarma/av/

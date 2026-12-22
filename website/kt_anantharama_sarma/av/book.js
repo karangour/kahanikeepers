@@ -10,7 +10,7 @@
 window.KK_BOOK = {
   meta: {
     eyebrow: 'Kahani Keepers',
-    title: 'K.T. Anandarama Sarma',      // \n = line break
+    title: 'K.T. Anantharama Sarma',      // \n = line break
     subtitle: 'An audio-visual\ncompanion to the book',
     note: 'The real voices from the interviews behind the book, brought to life in sound and motion.',
     pageTitle: 'KTA Sarma · An audio-visual companion',

@@ -1,4 +1,4 @@
-/* K.T. Anandarama Sarma · digital book · reader
+/* K.T. Anantharama Sarma · digital book · reader
  * Computers: the book is laid out once, page for page as the printed PDF (a page on the right in
  *   print is on the right here), then scaled to fit the window as an open two-page spread.
  * Phones: the same content flows into single pages that fit the screen.
@@ -128,7 +128,7 @@
     const names = t.boxes.map((b) => `<i class="nm" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;--d:${(.7 + G * .8 * dist(b) / far + .5).toFixed(2)}s"></i>`).join('');
     return `<div class="kb-tree"><div class="tw" style="--ar:${t.w}/${t.h};--rx:${rx}%;--ry:${ry}%"><img src="${t.src}" alt="${t.alt}" decoding="async" draggable="false">${names}</div></div>`;
   };
-  const coverPage = () => `<div class="kb-cover-frame an an-fade">${A.hex}</div><div class="kb-cover-in"><div class="k an an-fade">A Kahani Keepers Heirloom Project</div><h1 class="an an-up d1">K.T. Anandarama Sarma</h1></div><div class="kb-scrollhint">${phone ? 'Tap' : 'Click'} to open the book<i></i></div>`;
+  const coverPage = () => `<div class="kb-cover-frame an an-fade">${A.hex}</div><div class="kb-cover-in"><div class="k an an-fade">A Kahani Keepers Heirloom Project</div><h1 class="an an-up d1">K.T. Anantharama Sarma</h1></div><div class="kb-scrollhint">${phone ? 'Tap' : 'Click'} to open the book<i></i></div>`;
   // the inside and back covers are plain, as in the printed book
   const endPage = () => `<div class="kb-end"></div>`;
   const backCover = () => `<div class="kb-end"></div>`;
@@ -713,7 +713,7 @@
     else if (mode === 'spread' && nums.length === 2) where = `Pages ${nums[0]}-${nums[1]} of ${total}`;
     else where = `Page ${nums[0]} of ${total}`;
     const pct = Math.round(100 * s / Math.max(1, steps - 1));
-    return { c: s === 0 ? 'K.T. Anandarama Sarma' : chapterAt(nums[nums.length - 1] || printAt(s) || 0), n: `${where} · ${pct}%`, pct };
+    return { c: s === 0 ? 'K.T. Anantharama Sarma' : chapterAt(nums[nums.length - 1] || printAt(s) || 0), n: `${where} · ${pct}%`, pct };
   }
   function drawProg(s, scrubbing) {
     if (!prog.el || !steps) return;
